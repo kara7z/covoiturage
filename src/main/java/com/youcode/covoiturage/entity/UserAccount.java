@@ -16,10 +16,17 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
+/**
+ * Authentication account linked to exactly one {@link Driver} or
+ * {@link Passenger} profile.
+ */
 @Entity
 @Table(name = "user_accounts")
 @Check(name = "ck_user_account_role_profile", constraints = """
@@ -34,13 +41,17 @@ public class UserAccount {
   @GeneratedValue(strategy = GenerationType.IDENTITY)
   private Long id;
 
+  @Email
+  @NotBlank
   @Column(nullable = false, unique = true)
   private String email;
 
   @JsonIgnore
+  @NotBlank
   @Column(name = "password_hash", nullable = false)
   private String passwordHash;
 
+  @NotNull
   @Enumerated(EnumType.STRING)
   @Column(nullable = false)
   private UserRole role;
