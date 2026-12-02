@@ -40,7 +40,7 @@ L'application permet la gestion complète d'une plateforme de covoiturage :
 ## Technologies Utilisées
 
 - **Langage** : Java 21
-- **Framework** : Spring Boot 4.1.2 (Spring Data JPA, Spring Web MVC, Bean Validation)
+- **Framework** : Spring Boot 4.1.2 (Spring Data JPA, Spring Web MVC, Spring Security, Bean Validation)
 - **Base de données** : PostgreSQL 18 (production / docker), H2 Database (tests / local dev)
 - **Mapping & Utilitaires** : MapStruct 1.5.5, Lombok
 - **Conteneurisation** : Docker, Docker Compose
@@ -146,6 +146,20 @@ Variables d'environnement disponibles :
    ```bash
    ./mvnw spring-boot:run
    ```
+
+---
+
+### Authentification de l'API
+
+Dans Postman, sélectionnez **Basic Auth** pour les routes protégées. Utilisez
+l'adresse e-mail et le mot de passe d'un compte enregistré dans PostgreSQL.
+Spring Security charge le compte par e-mail et vérifie le mot de passe avec
+BCrypt. Envoyez les identifiants à chaque requête : l'API ne crée pas de session.
+Utilisez HTTPS si vous accédez à l'API en dehors de votre machine.
+
+Les profils conducteur et passager existants ne possèdent pas automatiquement
+de compte. Les routes d'inscription seront ajoutées séparément sous `/api/auth/**`,
+qui est accessible sans authentification.
 
 ---
 
