@@ -10,8 +10,9 @@
       "name": "Drivers",
       "item": [
         {
-          "name": "Create driver",
+          "name": "Register driver",
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [
               {
@@ -21,7 +22,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Driver\",\n  \"email\": \"driver@example.com\",\n  \"phone\": \"0600000091\",\n  \"licenseNumber\": \"DL-EXAMPLE-001\"\n}",
+              "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Driver\",\n  \"email\": \"driver@example.com\",\n  \"phone\": \"0600000091\",\n  \"licenseNumber\": \"DL-EXAMPLE-001\",\n  \"password\": \"example-driver-password\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -29,7 +30,7 @@
               }
             },
             "url": {
-              "raw": "http://localhost:8081/api/drivers",
+              "raw": "http://localhost:8081/api/auth/register/conducteur",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -37,7 +38,9 @@
               "port": "8081",
               "path": [
                 "api",
-                "drivers"
+                "auth",
+                "register",
+                "conducteur"
               ]
             }
           },
@@ -162,8 +165,9 @@
       "name": "Passengers",
       "item": [
         {
-          "name": "Create passenger",
+          "name": "Register passenger",
           "request": {
+            "auth": { "type": "noauth" },
             "method": "POST",
             "header": [
               {
@@ -173,7 +177,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Passenger\",\n  \"email\": \"passenger@example.com\",\n  \"phone\": \"0610000091\"\n}",
+              "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Passenger\",\n  \"email\": \"passenger@example.com\",\n  \"phone\": \"0610000091\",\n  \"password\": \"example-passenger-password\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -181,7 +185,7 @@
               }
             },
             "url": {
-              "raw": "http://localhost:8081/api/passengers",
+              "raw": "http://localhost:8081/api/auth/register/passager",
               "protocol": "http",
               "host": [
                 "localhost"
@@ -189,7 +193,9 @@
               "port": "8081",
               "path": [
                 "api",
-                "passengers"
+                "auth",
+                "register",
+                "passager"
               ]
             }
           },

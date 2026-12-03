@@ -1,14 +1,18 @@
 package com.youcode.covoiturage.exception;
 
 import java.net.URI;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -58,6 +62,31 @@ public class GlobalExceptionHandler {
       HttpServletRequest request) {
     return ResponseEntity.status(HttpStatus.NOT_FOUND)
         .body(buildProblem(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "Endpoint not found", request));
+  }
+
+  @ExceptionHandler(HttpMessageNotReadableException.class)
+  public ResponseEntity<ProblemDetail> handleUnreadableBody(HttpServletRequest request) {
+    return ResponseEntity.badRequest()
+        .body(buildProblem(HttpStatus.BAD_REQUEST, "INVALID_BODY", "Invalid request body", request));
+  }
+
+  @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+  public ResponseEntity<ProblemDetail> handleUnsupportedMethod(HttpRequestMethodNotSupportedException exception,
+      HttpServletRequest request) {
+    return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+        .headers(exception.getHeaders())
+        .body(buildProblem(HttpStatus.METHOD_NOT_ALLOWED, "METHOD_NOT_ALLOWED", "Method not allowed", request));
+  }
+
+  @ExceptionHandler(DataIntegrityViolationException.class)
+  public ResponseEntity<ProblemDetail> handleIntegrity(DataIntegrityViolationException exception,
+      HttpServletRequest request) {
+    if (exception.getMostSpecificCause() instanceof SQLException sqlException
+        && "23505".equals(sqlException.getSQLState())) {
+      return ResponseEntity.status(HttpStatus.CONFLICT)
+          .body(buildProblem(HttpStatus.CONFLICT, "ALREADY_EXISTS", "A unique value already exists", request));
+    }
+    return handleGeneric(exception, request);
   }
 
   @ExceptionHandler(Exception.class)

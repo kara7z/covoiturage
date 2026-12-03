@@ -30,8 +30,8 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "user_accounts")
 @Check(name = "ck_user_account_role_profile", constraints = """
-    (role = 'DRIVER' and driver_id is not null and passenger_id is null)
-    or (role = 'PASSENGER' and passenger_id is not null and driver_id is null)
+    (role = 'CONDUCTEUR' and driver_id is not null and passenger_id is null)
+    or (role = 'PASSAGER' and passenger_id is not null and driver_id is null)
     """)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -67,14 +67,14 @@ public class UserAccount {
   public UserAccount(Driver driver, String passwordHash) {
     this.email = driver.getEmail();
     this.passwordHash = passwordHash;
-    this.role = UserRole.DRIVER;
+    this.role = UserRole.CONDUCTEUR;
     this.driver = driver;
   }
 
   public UserAccount(Passenger passenger, String passwordHash) {
     this.email = passenger.getEmail();
     this.passwordHash = passwordHash;
-    this.role = UserRole.PASSENGER;
+    this.role = UserRole.PASSAGER;
     this.passenger = passenger;
   }
 }

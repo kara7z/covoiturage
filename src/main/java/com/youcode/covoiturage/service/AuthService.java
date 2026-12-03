@@ -1,10 +1,15 @@
 package com.youcode.covoiturage.service;
 
-import com.youcode.covoiturage.dto.LoginRequestDTO;
+import com.youcode.covoiturage.dto.DriverRegistrationRequestDTO;
+import com.youcode.covoiturage.dto.DriverResponseDTO;
+import com.youcode.covoiturage.dto.PassangerResponseDTO;
+import com.youcode.covoiturage.dto.PassengerRegistrationRequestDTO;
 
 /**
  * AuthService
  */
 public interface AuthService {
-  public void login(LoginRequestDTO requestDTO);
+  DriverResponseDTO registerDriver(DriverRegistrationRequestDTO request);
+
+  PassangerResponseDTO registerPassenger(PassengerRegistrationRequestDTO request);
 }
