@@ -181,20 +181,22 @@ docker compose up -d --build
 
 ```mermaid
 classDiagram
-    class UserProfile {
-        <<abstract>>
+    class Driver {
+        -Long id
+        -String firstName
+        -String lastName
+        -String email
+        -String phone
+        -String licenseNumber
+    }
+
+    class Passenger {
         -Long id
         -String firstName
         -String lastName
         -String email
         -String phone
     }
-
-    class Driver {
-        -String licenseNumber
-    }
-
-    class Passenger
 
     class User {
         -Long id
@@ -246,9 +248,6 @@ classDiagram
         -ReservationStatus status
     }
 
-    UserProfile <|-- Driver
-    UserProfile <|-- Passenger
-
     User "0..1" -- "0..1" Driver : profile
     User "0..1" -- "0..1" Passenger : profile
 
@@ -260,11 +259,6 @@ classDiagram
     Passenger "1" -- "0..*" Reservation : books
 ```
 
-> **`UserProfile` est une classe `@MappedSuperclass`** : elle ne crée pas de table.
-> Ses attributs sont hérités par `Driver` et `Passenger` (ils ne sont donc pas
-> répétés ici), et physiquement dupliqués dans les colonnes de `drivers` et
-> `passengers`. Seul `Driver` ajoute `licenseNumber`.
->
 > **`User`** est l'entité d'authentification (table `user_accounts`) :
 > e-mail unique, mot de passe haché (`password_hash`), rôle `UserRole.CONDUCTEUR` ou
 > `UserRole.PASSAGER`, et lien `@OneToOne` vers le profil correspondant. Une
