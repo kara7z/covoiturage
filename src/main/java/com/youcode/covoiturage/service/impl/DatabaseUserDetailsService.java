@@ -6,7 +6,8 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
-import com.youcode.covoiturage.repository.UserRepository;
+import com.youcode.covoiturage.entity.UserAccount;
+import com.youcode.covoiturage.repository.UserAccountRepository;
 
 import lombok.RequiredArgsConstructor;
 
@@ -14,11 +15,11 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class DatabaseUserDetailsService implements UserDetailsService {
 
-  private final UserRepository userRepository;
+  private final UserAccountRepository userAccountRepository;
 
   @Override
   public UserDetails loadUserByUsername(String email) {
-    var account = userRepository.findByEmail(email)
+    UserAccount account = userAccountRepository.findByEmail(email)
         .orElseThrow(() -> new UsernameNotFoundException("User account not found"));
 
     return User.withUsername(account.getEmail())

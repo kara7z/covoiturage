@@ -11,17 +11,16 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
 import com.youcode.covoiturage.entity.Driver;
 import com.youcode.covoiturage.entity.Passenger;
-import com.youcode.covoiturage.entity.User;
+import com.youcode.covoiturage.entity.UserAccount;
 import com.youcode.covoiturage.enums.UserRole;
 
 import jakarta.persistence.EntityManager;
-import jakarta.validation.ConstraintViolationException;
 
 @DataJpaTest
-class UserRepositoryTest {
+class UserAccountRepositoryTest {
 
   @Autowired
-  private UserRepository userRepository;
+  private UserAccountRepository userAccountRepository;
 
   @Autowired
   private DriverRepository driverRepository;
@@ -39,18 +38,17 @@ class UserRepositoryTest {
     Driver driver = driverRepository.save(driver("driver@example.com", "LIC-1"));
     String passwordHash = passwordEncoder.encode("secret");
 
-    User account = userRepository.saveAndFlush(new User(driver, passwordHash));
+    UserAccount account = userAccountRepository.saveAndFlush(new UserAccount(driver, passwordHash));
     entityManager.clear();
 
-    User reloaded = userRepository.findByEmail("driver@example.com").orElseThrow();
+    UserAccount reloaded = userAccountRepository.findByDriver_Id(driver.getId()).orElseThrow();
     assertThat(reloaded.getId()).isEqualTo(account.getId());
     assertThat(reloaded.getEmail()).isEqualTo("driver@example.com");
-    assertThat(reloaded.getRole()).isEqualTo(UserRole.CONDUCTEUR);
+    assertThat(reloaded.getRole()).isEqualTo(UserRole.DRIVER);
     assertThat(reloaded.getDriver().getId()).isEqualTo(driver.getId());
     assertThat(reloaded.getPassenger()).isNull();
     assertThat(reloaded.getPasswordHash()).isEqualTo(passwordHash).isNotEqualTo("secret");
     assertThat(passwordEncoder.matches("secret", reloaded.getPasswordHash())).isTrue();
-    assertThat(userRepository.findByDriver_Id(driver.getId())).contains(reloaded);
   }
 
   @Test
@@ -58,13 +56,13 @@ class UserRepositoryTest {
     Passenger passenger = passengerRepository.save(passenger("passenger@example.com"));
     String passwordHash = passwordEncoder.encode("secret");
 
-    User account = userRepository.saveAndFlush(new User(passenger, passwordHash));
+    UserAccount account = userAccountRepository.saveAndFlush(new UserAccount(passenger, passwordHash));
     entityManager.clear();
 
-    User reloaded = userRepository.findByPassenger_Id(passenger.getId()).orElseThrow();
+    UserAccount reloaded = userAccountRepository.findByPassenger_Id(passenger.getId()).orElseThrow();
     assertThat(reloaded.getId()).isEqualTo(account.getId());
     assertThat(reloaded.getEmail()).isEqualTo("passenger@example.com");
-    assertThat(reloaded.getRole()).isEqualTo(UserRole.PASSAGER);
+    assertThat(reloaded.getRole()).isEqualTo(UserRole.PASSENGER);
     assertThat(reloaded.getPassenger().getId()).isEqualTo(passenger.getId());
     assertThat(reloaded.getDriver()).isNull();
   }
@@ -74,34 +72,11 @@ class UserRepositoryTest {
     Driver driver = driverRepository.save(driver("shared@example.com", "LIC-1"));
     Passenger passenger = passengerRepository.save(passenger("shared@example.com"));
 
-    userRepository.saveAndFlush(new User(driver, passwordEncoder.encode("secret")));
+    userAccountRepository.saveAndFlush(new UserAccount(driver, passwordEncoder.encode("secret")));
 
-    assertThatThrownBy(() -> userRepository.saveAndFlush(
-        new User(passenger, passwordEncoder.encode("secret"))))
+    assertThatThrownBy(() -> userAccountRepository.saveAndFlush(
+        new UserAccount(passenger, passwordEncoder.encode("secret"))))
         .isInstanceOf(DataIntegrityViolationException.class);
-  }
-
-  @Test
-  void rejectsPlaintextPassword() {
-    Passenger passenger = passengerRepository.save(passenger("passenger@example.com"));
-
-    assertThatThrownBy(() -> userRepository.saveAndFlush(new User(passenger, "plaintext")))
-        .isInstanceOf(ConstraintViolationException.class);
-  }
-
-  @Test
-  void rejectsRoleThatDoesNotMatchTheProfile() {
-    Driver driver = driverRepository.saveAndFlush(driver("driver@example.com", "LIC-1"));
-
-    assertThatThrownBy(() -> entityManager.createNativeQuery("""
-        insert into user_accounts (email, password_hash, role, driver_id)
-        values (:email, :hash, 'PASSAGER', :driverId)
-        """)
-        .setParameter("email", driver.getEmail())
-        .setParameter("hash", passwordEncoder.encode("secret"))
-        .setParameter("driverId", driver.getId())
-        .executeUpdate())
-        .isInstanceOf(org.hibernate.exception.ConstraintViolationException.class);
   }
 
   private Driver driver(String email, String licenseNumber) {

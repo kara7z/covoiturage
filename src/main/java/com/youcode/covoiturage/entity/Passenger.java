@@ -16,7 +16,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Passenger extends UserProfile {
+public class Passenger extends User {
 
   @Builder
   public Passenger(String firstName, String lastName, String email, String phone) {

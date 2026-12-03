@@ -25,7 +25,7 @@ L'application permet la gestion complète d'une plateforme de covoiturage :
 - **Utilisateurs & Rôles** :
   - **Conducteurs (`Driver`)** : Informations personnelles et permis de conduire.
   - **Passagers (`Passenger`)** : Réservation et participation aux trajets.
-  - **Comptes (`User`)** : Authentification par e-mail et mot de passe haché (BCrypt), avec un rôle `CONDUCTEUR` ou `PASSAGER` lié au profil correspondant.
+  - **Comptes (`UserAccount`)** : Authentification par e-mail et mot de passe haché (BCrypt), avec un rôle `DRIVER` ou `PASSENGER` lié au profil correspondant.
 - **Véhicules (`Vehicle`)** : Association avec un conducteur, gestion de la marque, modèle, plaque d'immatriculation et capacité de passagers.
 - **Trajets (`Trip`)** :
   - Définition des villes de départ et d'arrivée, date et heure de départ, places disponibles.
@@ -153,27 +153,16 @@ Variables d'environnement disponibles :
 ### Authentification de l'API
 
 Dans Postman, sélectionnez **Basic Auth** pour les routes protégées. Utilisez
-l'adresse e-mail et le mot de passe d'un compte `User` enregistré dans
+l'adresse e-mail et le mot de passe d'un compte `UserAccount` enregistré dans
 PostgreSQL. Spring Security charge le compte par e-mail et vérifie le mot de
 passe haché avec BCrypt. Envoyez les identifiants à chaque requête : l'API ne
 crée pas de session. Utilisez HTTPS si vous accédez à l'API en dehors de votre
 machine.
 
-Chaque compte porte un rôle `CONDUCTEUR` ou `PASSAGER` et
+Chaque compte porte un rôle `DRIVER` (conducteur) ou `PASSENGER` (passager) et
 est relié à un seul profil `Driver` ou `Passenger`. Les profils existants ne
 possèdent pas automatiquement de compte : les routes d'inscription seront
 ajoutées séparément sous `/api/auth/**`, qui est accessible sans authentification.
-
-Si votre base possède déjà la table `user_accounts` avec les rôles
-`DRIVER` et `PASSENGER`, appliquez la [migration PostgreSQL](documents/migrate-user-roles.sql)
-avant de démarrer la nouvelle version. Ce script conserve les comptes, leurs
-hachages et leurs liens vers les profils. Une base neuve ne nécessite pas cette migration.
-
-```bash
-docker compose stop app
-docker compose exec -T db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < documents/migrate-user-roles.sql
-docker compose up -d --build
-```
 
 ---
 
@@ -181,7 +170,7 @@ docker compose up -d --build
 
 ```mermaid
 classDiagram
-    class UserProfile {
+    class User {
         <<abstract>>
         -Long id
         -String firstName
@@ -196,7 +185,7 @@ classDiagram
 
     class Passenger
 
-    class User {
+    class UserAccount {
         -Long id
         -String email
         -String passwordHash
@@ -205,8 +194,8 @@ classDiagram
 
     class UserRole {
         <<enumeration>>
-        CONDUCTEUR
-        PASSAGER
+        DRIVER
+        PASSENGER
     }
 
     class Vehicle {
@@ -246,11 +235,11 @@ classDiagram
         -ReservationStatus status
     }
 
-    UserProfile <|-- Driver
-    UserProfile <|-- Passenger
+    User <|-- Driver
+    User <|-- Passenger
 
-    User "0..1" -- "0..1" Driver : profile
-    User "0..1" -- "0..1" Passenger : profile
+    UserAccount "0..1" -- "0..1" Driver : profile
+    UserAccount "0..1" -- "0..1" Passenger : profile
 
     Driver "1" -- "0..*" Vehicle : owns
     Driver "1" -- "0..*" Trip : drives
@@ -260,14 +249,14 @@ classDiagram
     Passenger "1" -- "0..*" Reservation : books
 ```
 
-> **`UserProfile` est une classe `@MappedSuperclass`** : elle ne crée pas de table.
+> **`User` est une classe `@MappedSuperclass`** : elle ne crée pas de table.
 > Ses attributs sont hérités par `Driver` et `Passenger` (ils ne sont donc pas
 > répétés ici), et physiquement dupliqués dans les colonnes de `drivers` et
 > `passengers`. Seul `Driver` ajoute `licenseNumber`.
 >
-> **`User`** est l'entité d'authentification (table `user_accounts`) :
-> e-mail unique, mot de passe haché (`password_hash`), rôle `UserRole.CONDUCTEUR` ou
-> `UserRole.PASSAGER`, et lien `@OneToOne` vers le profil correspondant. Une
+> **`UserAccount`** est l'entité d'authentification (table `user_accounts`) :
+> e-mail unique, mot de passe haché (`password_hash`), rôle `UserRole.DRIVER` ou
+> `UserRole.PASSENGER`, et lien `@OneToOne` vers le profil correspondant. Une
 > contrainte `@Check` garantit qu'un compte possède exactement un profil et que
 > ce profil correspond à son rôle.
 
@@ -288,7 +277,7 @@ covoiturage/
     ├── main/
     │   ├── java/com/youcode/covoiturage/
     │   │   ├── CovoiturageApplication.java
-    │   │   ├── entity/      # Entités JPA (User, Driver, Passenger, Vehicle, Trip, etc.)
+    │   │   ├── entity/      # Entités JPA (User, Driver, Passenger, UserAccount, Vehicle, Trip, etc.)
     │   │   └── enums/       # Énumérations métier (UserRole, TripStatus, ReservationStatus)
     │   └── resources/
     │       ├── application.properties
