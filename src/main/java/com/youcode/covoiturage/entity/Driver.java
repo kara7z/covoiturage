@@ -17,7 +17,7 @@ import lombok.Setter;
 @Setter
 @Table(name = "drivers")
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-public class Driver extends User {
+public class Driver extends UserProfile {
   @Column(name = "license_number", nullable = false, unique = true)
   private String licenseNumber;
 
