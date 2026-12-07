@@ -44,7 +44,7 @@ class UserAccountRepositoryTest {
     UserAccount reloaded = userAccountRepository.findByDriver_Id(driver.getId()).orElseThrow();
     assertThat(reloaded.getId()).isEqualTo(account.getId());
     assertThat(reloaded.getEmail()).isEqualTo("driver@example.com");
-    assertThat(reloaded.getRole()).isEqualTo(UserRole.CONDUCTEUR);
+    assertThat(reloaded.getRole()).isEqualTo(UserRole.DRIVER);
     assertThat(reloaded.getDriver().getId()).isEqualTo(driver.getId());
     assertThat(reloaded.getPassenger()).isNull();
     assertThat(reloaded.getPasswordHash()).isEqualTo(passwordHash).isNotEqualTo("secret");
@@ -62,7 +62,7 @@ class UserAccountRepositoryTest {
     UserAccount reloaded = userAccountRepository.findByPassenger_Id(passenger.getId()).orElseThrow();
     assertThat(reloaded.getId()).isEqualTo(account.getId());
     assertThat(reloaded.getEmail()).isEqualTo("passenger@example.com");
-    assertThat(reloaded.getRole()).isEqualTo(UserRole.PASSAGER);
+    assertThat(reloaded.getRole()).isEqualTo(UserRole.PASSENGER);
     assertThat(reloaded.getPassenger().getId()).isEqualTo(passenger.getId());
     assertThat(reloaded.getDriver()).isNull();
   }

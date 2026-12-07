@@ -25,7 +25,7 @@ L'application permet la gestion complète d'une plateforme de covoiturage :
 - **Utilisateurs & Rôles** :
   - **Conducteurs (`Driver`)** : Informations personnelles et permis de conduire.
   - **Passagers (`Passenger`)** : Réservation et participation aux trajets.
-  - **Comptes (`UserAccount`)** : Authentification par e-mail et mot de passe haché (BCrypt), avec un rôle `CONDUCTEUR` ou `PASSAGER` lié au profil correspondant.
+  - **Comptes (`UserAccount`)** : Authentification par e-mail et mot de passe haché (BCrypt), avec un rôle `DRIVER` ou `PASSENGER` lié au profil correspondant.
 - **Véhicules (`Vehicle`)** : Association avec un conducteur, gestion de la marque, modèle, plaque d'immatriculation et capacité de passagers.
 - **Trajets (`Trip`)** :
   - Définition des villes de départ et d'arrivée, date et heure de départ, places disponibles.
@@ -168,22 +168,11 @@ L'inscription est publique. Utilisez les exemples de la
 | `POST /api/auth/register/passager` | `firstName`, `lastName`, `email`, `phone`, `password` |
 
 Le mot de passe doit faire au moins 8 caractères et au plus 72 octets en UTF-8.
-La route détermine le rôle (`CONDUCTEUR` ou `PASSAGER`). Une inscription réussie
+La route détermine le rôle (`DRIVER` ou `PASSENGER`). Une inscription réussie
 renvoie `201` avec le profil, sans mot de passe ni hachage. Une adresse déjà
 utilisée renvoie `409` et une demande invalide renvoie `400`.
 Les anciens `POST /api/drivers` et `POST /api/passengers` sont retirés.
 Les profils installés avant l'inscription ne reçoivent pas automatiquement de compte.
-
-Si `user_accounts` existe déjà avec les rôles `DRIVER` et `PASSENGER`, appliquez
-la [migration PostgreSQL](documents/migrate-user-roles.sql) avant de démarrer
-cette version. Les comptes et leurs liens vers les profils sont conservés.
-Une base neuve ne nécessite pas cette migration.
-
-```bash
-docker compose stop app
-docker compose exec -T db sh -c 'psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < documents/migrate-user-roles.sql
-docker compose up -d --build
-```
 
 ---
 
@@ -215,8 +204,8 @@ classDiagram
 
     class UserRole {
         <<enumeration>>
-        CONDUCTEUR
-        PASSAGER
+        DRIVER
+        PASSENGER
     }
 
     class Vehicle {
@@ -276,10 +265,9 @@ classDiagram
 > `passengers`. Seul `Driver` ajoute `licenseNumber`.
 >
 > **`UserAccount`** est l'entité d'authentification (table `user_accounts`) :
-> e-mail unique, mot de passe haché (`password_hash`), rôle `UserRole.CONDUCTEUR` ou
-> `UserRole.PASSAGER`, et lien `@OneToOne` vers le profil correspondant. Une
-> contrainte `@Check` garantit qu'un compte possède exactement un profil et que
-> ce profil correspond à son rôle.
+> e-mail unique, mot de passe haché (`password_hash`), rôle `UserRole.DRIVER` ou
+> `UserRole.PASSENGER`, et lien `@OneToOne` vers le profil correspondant.
+> L’inscription assigne le rôle et le profil ensemble.
 
 ---
 

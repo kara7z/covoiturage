@@ -1,7 +1,5 @@
 package com.youcode.covoiturage.entity;
 
-import org.hibernate.annotations.Check;
-
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.youcode.covoiturage.enums.UserRole;
 
@@ -24,15 +22,10 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 /**
- * Authentication account linked to exactly one {@link Driver} or
- * {@link Passenger} profile.
+ * UserAccount
  */
 @Entity
 @Table(name = "user_accounts")
-@Check(name = "ck_user_account_role_profile", constraints = """
-    (role = 'CONDUCTEUR' and driver_id is not null and passenger_id is null)
-    or (role = 'PASSAGER' and passenger_id is not null and driver_id is null)
-    """)
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UserAccount {
@@ -67,14 +60,14 @@ public class UserAccount {
   public UserAccount(Driver driver, String passwordHash) {
     this.email = driver.getEmail();
     this.passwordHash = passwordHash;
-    this.role = UserRole.CONDUCTEUR;
+    this.role = UserRole.DRIVER;
     this.driver = driver;
   }
 
   public UserAccount(Passenger passenger, String passwordHash) {
     this.email = passenger.getEmail();
     this.passwordHash = passwordHash;
-    this.role = UserRole.PASSAGER;
+    this.role = UserRole.PASSENGER;
     this.passenger = passenger;
   }
 }

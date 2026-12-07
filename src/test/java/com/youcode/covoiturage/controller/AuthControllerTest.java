@@ -59,8 +59,8 @@ class AuthControllerTest {
         .andExpect(jsonPath("$.password").doesNotExist())
         .andExpect(jsonPath("$.passwordHash").doesNotExist());
 
-    assertAccount(driverEmail, UserRole.CONDUCTEUR);
-    assertAccount(passengerEmail, UserRole.PASSAGER);
+    assertAccount(driverEmail, UserRole.DRIVER);
+    assertAccount(passengerEmail, UserRole.PASSENGER);
     mvc.perform(get("/api/drivers").headers(credentials(driverEmail))).andExpect(status().isOk());
     mvc.perform(get("/api/passengers").headers(credentials(passengerEmail))).andExpect(status().isOk());
   }
@@ -75,7 +75,7 @@ class AuthControllerTest {
         .andExpect(status().isConflict());
 
     assertThat(passengers.findByEmail(email)).isEmpty();
-    assertAccount(email, UserRole.CONDUCTEUR);
+    assertAccount(email, UserRole.DRIVER);
   }
 
   @Test
@@ -129,14 +129,14 @@ class AuthControllerTest {
   private String driver(String email) {
     return """
         {"firstName":"Test","lastName":"Driver","email":"%s","phone":"0600000000",
-         "licenseNumber":"LIC-%s","password":"%s","role":"PASSAGER"}
+         "licenseNumber":"LIC-%s","password":"%s","role":"PASSENGER"}
         """.formatted(email, email, PASSWORD);
   }
 
   private String passenger(String email) {
     return """
         {"firstName":"Test","lastName":"Passenger","email":"%s","phone":"0600000000",
-         "password":"%s","role":"CONDUCTEUR"}
+         "password":"%s","role":"DRIVER"}
         """.formatted(email, PASSWORD);
   }
 }
