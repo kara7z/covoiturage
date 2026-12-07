@@ -2,10 +2,147 @@
   "info": {
     "_postman_id": "71e61574-c942-4d76-a6e9-1df4dc53df83",
     "name": "Covoiturage API",
-    "description": "Manual API requests with editable examples and no variables or scripts. Replace each example ID of 0 with a real ID from a create response or a list result. Match owner IDs in the URL, Params, and Body where required. Use unique emails, driver license numbers, and vehicle plates for repeated creates. Cleanup is optional and deletes the records whose IDs you enter. Use Validation Scenarios for the numbered checks from the project brief.",
+    "description": "Manual API requests with editable examples, plus a repeatable Basic Auth verification folder. Replace each example ID of 0 with a real ID from a create response or a list result. Match owner IDs in the URL, Params, and Body where required. Use unique emails, driver license numbers, and vehicle plates for repeated creates. Cleanup is optional and deletes the records whose IDs you enter. Use Validation Scenarios for the numbered checks from the project brief.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "variable": [
+    {
+      "key": "authBaseUrl",
+      "value": "http://localhost:8081"
+    }
+  ],
   "item": [
+    {
+      "name": "Basic Auth verification",
+      "description": "Run this folder in order. It creates a new test passenger on each run and verifies that each protected request needs its own valid Basic Auth header.",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('No session cookie is issued', function () {",
+              "  const hasSessionCookie = pm.response.headers.all().some(function (header) {",
+              "    return header.key.toLowerCase() === 'set-cookie' && /^(JSESSIONID|SESSION)=/i.test(header.value);",
+              "  });",
+              "  pm.expect(hasSessionCookie).to.be.false;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Register test passenger anonymously",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "pm.variables.set('authEmail', 'basic-auth-' + pm.variables.replaceIn('{{$guid}}') + '@example.com');",
+                  "pm.variables.set('authPassword', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Anonymous registration returns 201', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Basic Auth\",\n  \"email\": \"{{authEmail}}\",\n  \"phone\": \"0610000091\",\n  \"password\": \"{{authPassword}}\"\n}"
+            },
+            "url": "{{authBaseUrl}}/api/auth/register/passager"
+          }
+        },
+        {
+          "name": "Search trips with valid credentials",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Valid Basic Auth returns 200', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{authEmail}}", "type": "string" },
+                { "key": "password", "value": "{{authPassword}}", "type": "string" }
+              ]
+            },
+            "method": "GET",
+            "url": "{{authBaseUrl}}/api/trips/search?departureCity=Rabat&arrivalCity=Marrakech"
+          }
+        },
+        {
+          "name": "Search trips without credentials",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Missing credentials return 401 and a Basic challenge', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.headers.get('WWW-Authenticate')).to.match(/^Basic\\b/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{authBaseUrl}}/api/trips/search?departureCity=Rabat&arrivalCity=Marrakech"
+          }
+        },
+        {
+          "name": "Search trips with an incorrect password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Incorrect credentials return 401 and a Basic challenge', function () {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.headers.get('WWW-Authenticate')).to.match(/^Basic\\b/i);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "basic",
+              "basic": [
+                { "key": "username", "value": "{{authEmail}}", "type": "string" },
+                { "key": "password", "value": "{{authPassword}}-wrong", "type": "string" }
+              ]
+            },
+            "method": "GET",
+            "url": "{{authBaseUrl}}/api/trips/search?departureCity=Rabat&arrivalCity=Marrakech"
+          }
+        }
+      ]
+    },
     {
       "name": "Drivers",
       "item": [

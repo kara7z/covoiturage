@@ -25,6 +25,7 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
 
   boolean existsByVehicleId(Long vehicleId);
 
+  // PostgreSQL needs explicit types for optional parameters used in IS NULL checks.
   @Query("""
       select t.id as id,
         d.id as driverId,
@@ -44,8 +45,10 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
         and lower(arrival.city) = lower(:arrivalCity)
         and departure.stopOrder < arrival.stopOrder
         and t.status = :publishedStatus
-        and (:dayStart is null or (departure.passingTime >= :dayStart and departure.passingTime < :dayEnd))
-        and (:maxPrice is null or (arrival.priceFromDeparture - departure.priceFromDeparture) <= :maxPrice)
+        and (cast(:dayStart as LocalDateTime) is null
+          or (departure.passingTime >= :dayStart and departure.passingTime < :dayEnd))
+        and (cast(:maxPrice as BigDecimal) is null
+          or (arrival.priceFromDeparture - departure.priceFromDeparture) <= :maxPrice)
       group by t, d, departure, arrival
       having t.offeredSeats > coalesce(sum(r.numberOfSeats), 0)
       order by departure.passingTime asc

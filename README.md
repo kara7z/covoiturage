@@ -155,9 +155,10 @@ Variables d'environnement disponibles :
 Dans Postman, sélectionnez **Basic Auth** pour les routes protégées. Utilisez
 l'adresse e-mail et le mot de passe d'un compte `UserAccount` enregistré dans
 PostgreSQL. Spring Security charge le compte par e-mail et vérifie le mot de
-passe haché avec BCrypt. Envoyez les identifiants à chaque requête : l'API ne
-crée pas de session. Utilisez HTTPS si vous accédez à l'API en dehors de votre
-machine.
+passe haché avec BCrypt. Les rôles donnent les autorités `ROLE_DRIVER` et
+`ROLE_PASSENGER`. Seules les routes sous `/api/auth/**` sont publiques.
+Envoyez les identifiants à chaque requête : l'API ne crée pas de session.
+Utilisez HTTPS si vous accédez à l'API en dehors de votre machine.
 
 L'inscription est publique. Utilisez les exemples de la
 [collection Postman](postman/Covoiturage.postman_collection.json) :
@@ -173,6 +174,18 @@ renvoie `201` avec le profil, sans mot de passe ni hachage. Une adresse déjà
 utilisée renvoie `409` et une demande invalide renvoie `400`.
 Les anciens `POST /api/drivers` et `POST /api/passengers` sont retirés.
 Les profils installés avant l'inscription ne reçoivent pas automatiquement de compte.
+
+Pour vérifier Basic Auth, importez la collection et exécutez le dossier
+**Basic Auth verification** avec le Collection Runner, ou lancez :
+
+```bash
+newman run postman/Covoiturage.postman_collection.json --folder "Basic Auth verification"
+```
+
+`authBaseUrl` vaut `http://localhost:8081` par défaut. Chaque exécution crée
+un passager de test sans authentification (`201`), puis vérifie la recherche
+Rabat → Marrakech avec des identifiants valides (`200`), absents (`401`)
+et incorrects (`401`). Aucun cookie de session ni jeton CSRF n’est nécessaire.
 
 ---
 
