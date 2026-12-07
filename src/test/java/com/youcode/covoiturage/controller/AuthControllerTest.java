@@ -28,8 +28,8 @@ import com.youcode.covoiturage.repository.UserAccountRepository;
 class AuthControllerTest {
 
   private static final String PASSWORD = "signup-test-password";
-  private static final String DRIVER_SIGNUP = "/api/auth/register/conducteur";
-  private static final String PASSENGER_SIGNUP = "/api/auth/register/passager";
+  private static final String DRIVER_SIGNUP = "/api/auth/register/driver";
+  private static final String PASSENGER_SIGNUP = "/api/auth/register/passenger";
 
   @Autowired
   private MockMvc mvc;

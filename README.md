@@ -165,8 +165,8 @@ L'inscription est publique. Utilisez les exemples de la
 
 | Route | Champs JSON requis |
 |---|---|
-| `POST /api/auth/register/conducteur` | `firstName`, `lastName`, `email`, `phone`, `licenseNumber`, `password` |
-| `POST /api/auth/register/passager` | `firstName`, `lastName`, `email`, `phone`, `password` |
+| `POST /api/auth/register/driver` | `firstName`, `lastName`, `email`, `phone`, `licenseNumber`, `password` |
+| `POST /api/auth/register/passenger` | `firstName`, `lastName`, `email`, `phone`, `password` |
 
 Le mot de passe doit faire au moins 8 caractères et au plus 72 octets en UTF-8.
 La route détermine le rôle (`DRIVER` ou `PASSENGER`). Une inscription réussie
@@ -175,17 +175,15 @@ utilisée renvoie `409` et une demande invalide renvoie `400`.
 Les anciens `POST /api/drivers` et `POST /api/passengers` sont retirés.
 Les profils installés avant l'inscription ne reçoivent pas automatiquement de compte.
 
-Pour vérifier Basic Auth, importez la collection et exécutez le dossier
-**Basic Auth verification** avec le Collection Runner, ou lancez :
-
-```bash
-newman run postman/Covoiturage.postman_collection.json --folder "Basic Auth verification"
-```
-
-`authBaseUrl` vaut `http://localhost:8081` par défaut. Chaque exécution crée
-un passager de test sans authentification (`201`), puis vérifie la recherche
-Rabat → Marrakech avec des identifiants valides (`200`), absents (`401`)
-et incorrects (`401`). Aucun cookie de session ni jeton CSRF n’est nécessaire.
+Dans Postman, envoyez dans l’ordre les requêtes de la collection
+**Covoiturage Auth** : inscription conducteur (`201`), inscription passager
+(`201`), puis vérification de Basic Auth avec des identifiants valides (`200`),
+absents (`401`) et incorrects (`401`). Il n’y a pas de route de connexion
+séparée : les identifiants sont vérifiés sur la recherche de trajets protégée.
+Pour rejouer les inscriptions, changez les e-mails et le numéro de permis.
+Actualisez les deux en-têtes `Authorization` avec `Basic ` suivi de
+`email:motDePasse` encodé en Base64. Utilisez un mot de passe différent pour
+le scénario d’échec.
 
 ---
 

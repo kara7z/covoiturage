@@ -23,13 +23,13 @@ public class AuthController {
 
   private final AuthService authService;
 
-  @PostMapping("/conducteur")
+  @PostMapping("/driver")
   @ResponseStatus(HttpStatus.CREATED)
   public DriverResponseDTO registerDriver(@Valid @RequestBody DriverRegistrationRequestDTO request) {
     return authService.registerDriver(request);
   }
 
-  @PostMapping("/passager")
+  @PostMapping("/passenger")
   @ResponseStatus(HttpStatus.CREATED)
   public PassangerResponseDTO registerPassenger(@Valid @RequestBody PassengerRegistrationRequestDTO request) {
     return authService.registerPassenger(request);
