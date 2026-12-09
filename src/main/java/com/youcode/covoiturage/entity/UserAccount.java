@@ -14,6 +14,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.OneToMany;
+import java.util.ArrayList;
+import java.util.List;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -56,6 +59,9 @@ public class UserAccount {
   @OneToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "passenger_id", unique = true)
   private Passenger passenger;
+
+  @OneToMany(mappedBy = "userAccount")
+  private List<RefreshToken> refreshTokens = new ArrayList<>();
 
   public UserAccount(Driver driver, String passwordHash) {
     this.email = driver.getEmail();

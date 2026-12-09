@@ -15,10 +15,22 @@ import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.nio.charset.StandardCharsets;
+import java.util.HexFormat;
+
 import com.youcode.covoiturage.entity.UserAccount;
+import com.youcode.covoiturage.entity.RefreshToken;
 import com.youcode.covoiturage.enums.UserRole;
 import com.youcode.covoiturage.repository.PassengerRepository;
 import com.youcode.covoiturage.repository.UserAccountRepository;
+import com.youcode.covoiturage.repository.RefreshTokenRepository;
 
 @SpringBootTest(properties = {
     "app.seed.enabled=false",
@@ -36,6 +48,9 @@ class AuthControllerTest {
 
   @Autowired
   private UserAccountRepository accounts;
+
+  @Autowired
+  private RefreshTokenRepository refreshTokens;
 
   @Autowired
   private PassengerRepository passengers;
@@ -63,6 +78,91 @@ class AuthControllerTest {
     assertAccount(passengerEmail, UserRole.PASSENGER);
     mvc.perform(get("/api/drivers").headers(credentials(driverEmail))).andExpect(status().isOk());
     mvc.perform(get("/api/passengers").headers(credentials(passengerEmail))).andExpect(status().isOk());
+  }
+
+  @Test
+  void loginRefreshAndLogoutRotateAndRevokeRefreshTokens() throws Exception {
+    String email = "token-lifecycle@example.com";
+    mvc.perform(post(PASSENGER_SIGNUP).contentType(MediaType.APPLICATION_JSON).content(passenger(email)))
+        .andExpect(status().isCreated());
+
+    String initialResponse = mvc.perform(post("/api/auth/login")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(login(email)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.tokenType").value("Bearer"))
+        .andExpect(jsonPath("$.accessToken").isNotEmpty())
+        .andExpect(jsonPath("$.refreshToken").isNotEmpty())
+        .andReturn().getResponse().getContentAsString();
+    String initialRefreshToken = com.jayway.jsonpath.JsonPath.read(initialResponse, "$.refreshToken");
+    String initialAccessToken = com.jayway.jsonpath.JsonPath.read(initialResponse, "$.accessToken");
+    assertThat(refreshTokens.findAll()).anySatisfy(token ->
+        assertThat(token.getTokenHash()).isEqualTo(hash(initialRefreshToken)));
+
+    mvc.perform(get("/api/passengers").header(HttpHeaders.AUTHORIZATION, "Bearer " + initialAccessToken))
+        .andExpect(status().isOk());
+    mvc.perform(get("/api/passengers").header(HttpHeaders.AUTHORIZATION, "Bearer " + initialRefreshToken))
+        .andExpect(status().isUnauthorized());
+
+    String rotatedResponse = mvc.perform(post("/api/auth/refresh")
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(refresh(initialRefreshToken)))
+        .andExpect(status().isOk())
+        .andReturn().getResponse().getContentAsString();
+    String rotatedRefreshToken = com.jayway.jsonpath.JsonPath.read(rotatedResponse, "$.refreshToken");
+    String rotatedAccessToken = com.jayway.jsonpath.JsonPath.read(rotatedResponse, "$.accessToken");
+    assertThat(rotatedRefreshToken).isNotEqualTo(initialRefreshToken);
+    assertThat(rotatedAccessToken).isNotEqualTo(initialAccessToken);
+    mvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+        .content(refresh(initialRefreshToken))).andExpect(status().isUnauthorized());
+
+    mvc.perform(post("/api/auth/logout").contentType(MediaType.APPLICATION_JSON)
+        .content(refresh(rotatedRefreshToken))).andExpect(status().isNoContent());
+    mvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+        .content(refresh(rotatedRefreshToken))).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void rejectsWrongPasswordAndExpiredRefreshTokens() throws Exception {
+    String email = "expired-refresh@example.com";
+    mvc.perform(post(PASSENGER_SIGNUP).contentType(MediaType.APPLICATION_JSON).content(passenger(email)))
+        .andExpect(status().isCreated());
+
+    mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+        .content(login(email).replace(PASSWORD, "incorrect-password")))
+        .andExpect(status().isUnauthorized());
+
+    String expiredToken = "expired-refresh-token";
+    UserAccount account = accounts.findByEmail(email).orElseThrow();
+    refreshTokens.save(new RefreshToken(hash(expiredToken), account, Instant.now().minusSeconds(1)));
+    mvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+        .content(refresh(expiredToken))).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void onlyOneConcurrentRefreshRequestCanUseTheSameToken() throws Exception {
+    String email = "concurrent-refresh@example.com";
+    mvc.perform(post(PASSENGER_SIGNUP).contentType(MediaType.APPLICATION_JSON).content(passenger(email)))
+        .andExpect(status().isCreated());
+    String response = mvc.perform(post("/api/auth/login")
+        .contentType(MediaType.APPLICATION_JSON).content(login(email)))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    String refreshToken = com.jayway.jsonpath.JsonPath.read(response, "$.refreshToken");
+
+    ExecutorService executor = Executors.newFixedThreadPool(2);
+    CountDownLatch start = new CountDownLatch(1);
+    try {
+      Future<Integer> first = executor.submit(() -> refreshStatusWhenReleased(start, refreshToken));
+      Future<Integer> second = executor.submit(() -> refreshStatusWhenReleased(start, refreshToken));
+      start.countDown();
+
+      int firstStatus = first.get();
+      int secondStatus = second.get();
+      assertThat(java.util.List.of(firstStatus, secondStatus))
+          .containsExactlyInAnyOrder(200, 401);
+    } finally {
+      executor.shutdownNow();
+    }
   }
 
   @Test
@@ -122,8 +222,46 @@ class AuthControllerTest {
 
   private HttpHeaders credentials(String email) {
     HttpHeaders headers = new HttpHeaders();
-    headers.setBasicAuth(email, PASSWORD);
+    headers.setBearerAuth(accessToken(email));
     return headers;
+  }
+
+  private String accessToken(String email) {
+    try {
+      String response = mvc.perform(post("/api/auth/login")
+          .contentType(MediaType.APPLICATION_JSON).content(login(email)))
+          .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+      return com.jayway.jsonpath.JsonPath.read(response, "$.accessToken");
+    } catch (Exception exception) {
+      throw new IllegalStateException(exception);
+    }
+  }
+
+  private int refreshStatusWhenReleased(CountDownLatch start, String refreshToken) throws Exception {
+    start.await();
+    return mvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+        .content(refresh(refreshToken))).andReturn().getResponse().getStatus();
+  }
+
+  private String login(String email) {
+    return """
+        {"email":"%s","password":"%s"}
+        """.formatted(email, PASSWORD);
+  }
+
+  private String refresh(String refreshToken) {
+    return """
+        {"refreshToken":"%s"}
+        """.formatted(refreshToken);
+  }
+
+  private String hash(String token) {
+    try {
+      return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+          .digest(token.getBytes(StandardCharsets.UTF_8)));
+    } catch (NoSuchAlgorithmException exception) {
+      throw new IllegalStateException(exception);
+    }
   }
 
   private String driver(String email) {
