@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.youcode.covoiturage.service.AccessTokenService;
+import com.youcode.covoiturage.repository.UserAccountRepository;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -22,6 +23,7 @@ import lombok.RequiredArgsConstructor;
 public class BearerTokenFilter extends OncePerRequestFilter {
 
   private final AccessTokenService accessTokenService;
+  private final UserAccountRepository accountRepository;
 
   @Override
   protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -31,9 +33,13 @@ public class BearerTokenFilter extends OncePerRequestFilter {
       try {
         AccessTokenService.AccessIdentity identity =
             accessTokenService.read(authorization.substring(7));
-        var authentication = new UsernamePasswordAuthenticationToken(identity.email(), null,
-            List.of(new SimpleGrantedAuthority("ROLE_" + identity.role().name())));
-        SecurityContextHolder.getContext().setAuthentication(authentication);
+        accountRepository.findByEmail(identity.email())
+            .filter(account -> account.isEnabled())
+            .ifPresentOrElse(account -> {
+              var authentication = new UsernamePasswordAuthenticationToken(account.getEmail(), null,
+                  List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().name())));
+              SecurityContextHolder.getContext().setAuthentication(authentication);
+            }, SecurityContextHolder::clearContext);
       } catch (IllegalArgumentException exception) {
         SecurityContextHolder.clearContext();
       }

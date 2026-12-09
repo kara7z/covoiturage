@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
+import com.youcode.covoiturage.dto.ApiErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +30,13 @@ public class GlobalExceptionHandler {
   private static final String TYPE_PREFIX = "https://api.covoiturage.local/problems/";
 
   @ExceptionHandler(BusinessException.class)
-  public ResponseEntity<ProblemDetail> handleBusiness(BusinessException exception, HttpServletRequest request) {
+  public ResponseEntity<?> handleBusiness(BusinessException exception, HttpServletRequest request) {
+    if (exception.getHttpStatus() == HttpStatus.UNAUTHORIZED
+        || exception.getHttpStatus() == HttpStatus.FORBIDDEN) {
+      log.warn("Security error [{}] on {}", exception.getHttpStatus().value(), request.getRequestURI());
+      return ResponseEntity.status(exception.getHttpStatus())
+          .body(ApiErrorResponse.security(exception.getHttpStatus(), request.getRequestURI()));
+    }
     log.warn("Business error [{}]: {}", exception.getErrorCode(), exception.getMessage());
     return ResponseEntity.status(exception.getHttpStatus())
         .body(buildProblem(exception.getHttpStatus(), exception.getErrorCode(), exception.getMessage(), request));

@@ -52,6 +52,9 @@ public class UserAccount {
   @Column(nullable = false)
   private UserRole role;
 
+  @Column(nullable = false, columnDefinition = "boolean default true")
+  private boolean enabled = true;
+
   @OneToOne(fetch = FetchType.LAZY)
   @JoinColumn(name = "driver_id", unique = true)
   private Driver driver;
@@ -75,5 +78,9 @@ public class UserAccount {
     this.passwordHash = passwordHash;
     this.role = UserRole.PASSENGER;
     this.passenger = passenger;
+  }
+
+  public void disable() {
+    this.enabled = false;
   }
 }
