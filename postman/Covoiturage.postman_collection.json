@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "71e61574-c942-4d76-a6e9-1df4dc53df83",
     "name": "Covoiturage Auth",
-    "description": "Manual registration and Basic Auth requests. Send them in order and check the expected status in each description. To register again, use unused emails and a new driver license number. If you change the passenger credentials, update the literal Authorization header in both requests that send Basic Auth.",
+    "description": "JWT login, refresh-token rotation, logout, and protected-route checks. Run in order; registration emails and the driver license number must be unused.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -11,16 +11,14 @@
       "request": {
         "auth": { "type": "noauth" },
         "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" }
-        ],
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Driver\",\n  \"email\": \"auth-driver@example.com\",\n  \"phone\": \"0600000091\",\n  \"licenseNumber\": \"DL-AUTH-001\",\n  \"password\": \"example-driver-password\"\n}",
           "options": { "raw": { "language": "json" } }
         },
         "url": "http://localhost:8081/api/auth/register/driver",
-        "description": "Expected: 201 Created without a password or hash in the response."
+        "description": "Expected: 201 Created."
       }
     },
     {
@@ -28,56 +26,174 @@
       "request": {
         "auth": { "type": "noauth" },
         "method": "POST",
-        "header": [
-          { "key": "Content-Type", "value": "application/json" }
-        ],
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
         "body": {
           "mode": "raw",
           "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Passenger\",\n  \"email\": \"auth-passenger@example.com\",\n  \"phone\": \"0610000091\",\n  \"password\": \"example-passenger-password\"\n}",
           "options": { "raw": { "language": "json" } }
         },
         "url": "http://localhost:8081/api/auth/register/passenger",
-        "description": "Expected: 201 Created without a password or hash in the response."
+        "description": "Expected: 201 Created."
       }
     },
     {
-      "name": "Basic Auth login - valid credentials",
+      "name": "Login - valid credentials",
       "request": {
         "auth": { "type": "noauth" },
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Basic YXV0aC1wYXNzZW5nZXJAZXhhbXBsZS5jb206ZXhhbXBsZS1wYXNzZW5nZXItcGFzc3dvcmQ="
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"auth-passenger@example.com\",\n  \"password\": \"example-passenger-password\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "http://localhost:8081/api/auth/login"
+      },
+      "event": [{
+        "listen": "test",
+        "script": {
+          "type": "text/javascript",
+          "exec": [
+            "pm.test('Login succeeds', function () { pm.response.to.have.status(200); });",
+            "const body = pm.response.json();",
+            "pm.collectionVariables.set('accessToken', body.accessToken);",
+            "pm.collectionVariables.set('refreshToken', body.refreshToken);"
+          ]
+        }
+      }]
+    },
+    {
+      "name": "Protected route - valid access token",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
+        },
+        "method": "GET",
+        "url": "http://localhost:8081/api/passengers"
+      },
+      "description": "Expected: 200 OK."
+    },
+    {
+      "name": "Protected route - no token",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "GET",
+        "url": "http://localhost:8081/api/passengers"
+      },
+      "description": "Expected: 401 Unauthorized."
+    },
+    {
+      "name": "Protected route - refresh token is not an access token",
+      "request": {
+        "auth": {
+          "type": "bearer",
+          "bearer": [{ "key": "token", "value": "{{refreshToken}}", "type": "string" }]
+        },
+        "method": "GET",
+        "url": "http://localhost:8081/api/passengers"
+      },
+      "description": "Expected: 401 Unauthorized. A refresh token cannot access business routes."
+    },
+    {
+      "name": "Refresh - rotate tokens",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "http://localhost:8081/api/auth/refresh"
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.collectionVariables.set('previousRefreshToken', pm.collectionVariables.get('refreshToken'));"]
           }
-        ],
-        "method": "GET",
-        "url": "http://localhost:8081/api/trips/search?departureCity=Rabat&arrivalCity=Marrakech",
-        "description": "Expected: 200 OK. Basic Auth verifies the credentials on the protected request itself, without a separate login endpoint or a session cookie."
-      }
-    },
-    {
-      "name": "Basic Auth login - missing credentials",
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "GET",
-        "url": "http://localhost:8081/api/trips/search?departureCity=Rabat&arrivalCity=Marrakech",
-        "description": "Expected: 401 Unauthorized with a WWW-Authenticate: Basic challenge, even after the successful request."
-      }
-    },
-    {
-      "name": "Basic Auth login - incorrect password",
-      "request": {
-        "auth": { "type": "noauth" },
-        "header": [
-          {
-            "key": "Authorization",
-            "value": "Basic YXV0aC1wYXNzZW5nZXJAZXhhbXBsZS5jb206ZXhhbXBsZS1wYXNzZW5nZXItcGFzc3dvcmQtd3Jvbmc="
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Refresh succeeds', function () { pm.response.to.have.status(200); });",
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('accessToken', body.accessToken);",
+              "pm.collectionVariables.set('refreshToken', body.refreshToken);"
+            ]
           }
-        ],
-        "method": "GET",
-        "url": "http://localhost:8081/api/trips/search?departureCity=Rabat&arrivalCity=Marrakech",
-        "description": "Expected: 401 Unauthorized with a WWW-Authenticate: Basic challenge."
-      }
+        }
+      ]
+    },
+    {
+      "name": "Refresh - reject previously used token",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{previousRefreshToken}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "http://localhost:8081/api/auth/refresh"
+      },
+      "description": "Expected: 401 Unauthorized."
+    },
+    {
+      "name": "Login - incorrect password",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"auth-passenger@example.com\",\n  \"password\": \"wrong-password\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "http://localhost:8081/api/auth/login"
+      },
+      "description": "Expected: 401 Unauthorized."
+    },
+    {
+      "name": "Logout - revoke current refresh token",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "http://localhost:8081/api/auth/logout"
+      },
+      "description": "Expected: 204 No Content."
+    },
+    {
+      "name": "Refresh - reject logged-out token",
+      "request": {
+        "auth": { "type": "noauth" },
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
+          "options": { "raw": { "language": "json" } }
+        },
+        "url": "http://localhost:8081/api/auth/refresh"
+      },
+      "description": "Expected: 401 Unauthorized."
     }
+  ],
+  "variable": [
+    { "key": "accessToken", "value": "" },
+    { "key": "refreshToken", "value": "" },
+    { "key": "previousRefreshToken", "value": "" }
   ]
 }

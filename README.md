@@ -152,12 +152,25 @@ Variables d'environnement disponibles :
 
 ### Authentification de l'API
 
-Dans Postman, sélectionnez **Basic Auth** pour les routes protégées. Utilisez
-l'adresse e-mail et le mot de passe d'un compte `UserAccount` enregistré dans
-PostgreSQL. Spring Security charge le compte par e-mail et vérifie le mot de
-passe haché avec BCrypt. Les rôles donnent les autorités `ROLE_DRIVER` et
-`ROLE_PASSENGER`. Seules les routes sous `/api/auth/**` sont publiques.
-Envoyez les identifiants à chaque requête : l'API ne crée pas de session.
+Les routes métier protégées utilisent un **Access Token JWT** dans
+`Authorization: Bearer <accessToken>`. Les routes d'authentification publiques
+sont l'inscription, la connexion, le renouvellement et la déconnexion. L'API
+n'utilise pas de session serveur.
+
+| Route | Corps JSON | Résultat |
+|---|---|---|
+| `POST /api/auth/login` | `{"email":"...","password":"..."}` | `200` avec `accessToken`, `refreshToken`, `tokenType` et `expiresIn` |
+| `POST /api/auth/refresh` | `{"refreshToken":"..."}` | `200` avec deux nouveaux jetons; l'ancien refresh token devient inutilisable |
+| `POST /api/auth/logout` | `{"refreshToken":"..."}` | `204`; le refresh token est révoqué |
+
+L'Access Token expire après 15 minutes par défaut. Le Refresh Token expire après
+7 jours et est stocké en base uniquement sous forme de hachage. Chaque
+renouvellement remplace le Refresh Token; utilisez toujours le nouveau.
+Un Refresh Token n'est pas accepté comme Bearer Token.
+
+Les durées et la clé de signature peuvent être configurées dans l'environnement :
+`ACCESS_TOKEN_EXPIRATION_MS`, `REFRESH_TOKEN_EXPIRATION_MS` et `JWT_SECRET`.
+Remplacez la clé locale par une valeur aléatoire forte avant tout déploiement.
 Utilisez HTTPS si vous accédez à l'API en dehors de votre machine.
 
 L'inscription est publique. Utilisez les exemples de la
@@ -175,15 +188,10 @@ utilisée renvoie `409` et une demande invalide renvoie `400`.
 Les anciens `POST /api/drivers` et `POST /api/passengers` sont retirés.
 Les profils installés avant l'inscription ne reçoivent pas automatiquement de compte.
 
-Dans Postman, envoyez dans l’ordre les requêtes de la collection
-**Covoiturage Auth** : inscription conducteur (`201`), inscription passager
-(`201`), puis vérification de Basic Auth avec des identifiants valides (`200`),
-absents (`401`) et incorrects (`401`). Il n’y a pas de route de connexion
-séparée : les identifiants sont vérifiés sur la recherche de trajets protégée.
-Pour rejouer les inscriptions, changez les e-mails et le numéro de permis.
-Actualisez les deux en-têtes `Authorization` avec `Basic ` suivi de
-`email:motDePasse` encodé en Base64. Utilisez un mot de passe différent pour
-le scénario d’échec.
+Dans Postman, utilisez la collection **Covoiturage Auth** pour vous inscrire,
+vous connecter, accéder à une route protégée, renouveler les jetons et vérifier
+les réponses 401. Pour rejouer les inscriptions, changez les e-mails et le numéro
+de permis.
 
 ---
 
