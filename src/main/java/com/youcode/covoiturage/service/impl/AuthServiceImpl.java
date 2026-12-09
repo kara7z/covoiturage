@@ -78,7 +78,7 @@ public class AuthServiceImpl implements AuthService {
   @Override
   public TokenResponseDTO login(LoginRequestDTO request) {
     UserAccount account = accountRepository.findByEmail(request.email())
-        .filter(found -> passwordEncoder.matches(request.password(), found.getPasswordHash()))
+        .filter(found -> found.isEnabled() && passwordEncoder.matches(request.password(), found.getPasswordHash()))
         .orElseThrow(() -> new UnauthorizedException("INVALID_CREDENTIALS", "Email or password is incorrect"));
     return issueTokens(account);
   }
@@ -86,6 +86,9 @@ public class AuthServiceImpl implements AuthService {
   @Override
   public TokenResponseDTO refresh(RefreshTokenRequestDTO request) {
     RefreshToken storedToken = findUsableRefreshToken(request.refreshToken());
+    if (!storedToken.getUserAccount().isEnabled()) {
+      throw new UnauthorizedException("INVALID_REFRESH_TOKEN", "Refresh token is invalid");
+    }
     storedToken.revoke();
     refreshTokenRepository.save(storedToken);
     return issueTokens(storedToken.getUserAccount());

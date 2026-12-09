@@ -3,6 +3,7 @@ package com.youcode.covoiturage.controller;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -14,6 +15,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -31,6 +33,7 @@ import com.youcode.covoiturage.enums.UserRole;
 import com.youcode.covoiturage.repository.PassengerRepository;
 import com.youcode.covoiturage.repository.UserAccountRepository;
 import com.youcode.covoiturage.repository.RefreshTokenRepository;
+import com.youcode.covoiturage.service.AccessTokenService;
 
 @SpringBootTest(properties = {
     "app.seed.enabled=false",
@@ -57,6 +60,9 @@ class AuthControllerTest {
 
   @Autowired
   private PasswordEncoder passwordEncoder;
+
+  @Autowired
+  private AccessTokenService accessTokenService;
 
   @Test
   void registersBothProfilesAnonymouslyWithRolesAssignedByRoute() throws Exception {
@@ -137,6 +143,95 @@ class AuthControllerTest {
     refreshTokens.save(new RefreshToken(hash(expiredToken), account, Instant.now().minusSeconds(1)));
     mvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
         .content(refresh(expiredToken))).andExpect(status().isUnauthorized());
+  }
+
+  @Test
+  void securityFailuresUseStandardJsonFieldsAndSafeMessages() throws Exception {
+    mvc.perform(get("/api/passengers"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
+        .andExpect(jsonPath("$.type").value("https://api.covoiturage.local/problems/UNAUTHORIZED"))
+        .andExpect(jsonPath("$.message").value("Authentication required"))
+        .andExpect(jsonPath("$.path").value("/api/passengers"));
+    mvc.perform(get("/api/passengers").header(HttpHeaders.AUTHORIZATION, "Bearer invalid-token"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
+        .andExpect(jsonPath("$.path").value("/api/passengers"));
+
+    mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+        .content(login("unknown@example.com")))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
+        .andExpect(jsonPath("$.message").value("Authentication required"));
+  }
+
+  @Test
+  void expiredAccessTokenUsesStandardUnauthorizedResponse() throws Exception {
+    String email = "expired-access@example.com";
+    mvc.perform(post(PASSENGER_SIGNUP).contentType(MediaType.APPLICATION_JSON).content(passenger(email)))
+        .andExpect(status().isCreated());
+    UserAccount account = accounts.findByEmail(email).orElseThrow();
+
+    Object originalExpiration = ReflectionTestUtils.getField(accessTokenService, "expirationMs");
+    ReflectionTestUtils.setField(accessTokenService, "expirationMs", 0L);
+    String expiredAccessToken = accessTokenService.create(account);
+    ReflectionTestUtils.setField(accessTokenService, "expirationMs", originalExpiration);
+
+    mvc.perform(get("/api/passengers").header(HttpHeaders.AUTHORIZATION, "Bearer " + expiredAccessToken))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
+        .andExpect(jsonPath("$.message").value("Authentication required"))
+        .andExpect(jsonPath("$.path").value("/api/passengers"));
+  }
+
+  @Test
+  void forbiddenBusinessAccessUsesStandardJsonFieldsAndSafeMessage() throws Exception {
+    String email = "forbidden-profile@example.com";
+    String profile = mvc.perform(post(DRIVER_SIGNUP).contentType(MediaType.APPLICATION_JSON).content(driver(email)))
+        .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
+    Number driverId = com.jayway.jsonpath.JsonPath.read(profile, "$.id");
+
+    mvc.perform(put("/api/drivers/{id}", driverId.longValue())
+        .param("driverId", "99999")
+        .headers(credentials(email))
+        .contentType(MediaType.APPLICATION_JSON)
+        .content("""
+            {"firstName":"Test","lastName":"Driver","email":"forbidden-profile@example.com",
+             "phone":"0600000000","licenseNumber":"LIC-forbidden-profile"}
+            """))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.timestamp").isNotEmpty())
+        .andExpect(jsonPath("$.code").value("FORBIDDEN"))
+        .andExpect(jsonPath("$.type").value("https://api.covoiturage.local/problems/FORBIDDEN"))
+        .andExpect(jsonPath("$.message").value("Access denied"))
+        .andExpect(jsonPath("$.path").value("/api/drivers/" + driverId.longValue()));
+  }
+
+  @Test
+  void disabledAccountsCannotUseExistingAccessOrRefreshTokens() throws Exception {
+    String email = "disabled-account@example.com";
+    mvc.perform(post(PASSENGER_SIGNUP).contentType(MediaType.APPLICATION_JSON).content(passenger(email)))
+        .andExpect(status().isCreated());
+    String tokenResponse = mvc.perform(post("/api/auth/login")
+        .contentType(MediaType.APPLICATION_JSON).content(login(email)))
+        .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    String accessToken = com.jayway.jsonpath.JsonPath.read(tokenResponse, "$.accessToken");
+    String refreshToken = com.jayway.jsonpath.JsonPath.read(tokenResponse, "$.refreshToken");
+    UserAccount account = accounts.findByEmail(email).orElseThrow();
+    account.disable();
+    accounts.save(account);
+
+    mvc.perform(get("/api/passengers").header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON).content(login(email)))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
+    mvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+        .content(refresh(refreshToken)))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
   }
 
   @Test
