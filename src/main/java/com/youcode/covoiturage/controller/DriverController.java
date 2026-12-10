@@ -3,6 +3,7 @@ package com.youcode.covoiturage.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.youcode.covoiturage.dto.DriverRequestDTO;
 import com.youcode.covoiturage.dto.DriverResponseDTO;
+import com.youcode.covoiturage.security.ProfileAuthorizationService;
 import com.youcode.covoiturage.service.DriverService;
 
 import jakarta.validation.Valid;
@@ -26,6 +28,7 @@ import lombok.RequiredArgsConstructor;
 public class DriverController {
 
   private final DriverService driverService;
+  private final ProfileAuthorizationService profileAuthorizationService;
 
   @GetMapping("/{id}")
   public DriverResponseDTO findById(@PathVariable Long id) {
@@ -44,14 +47,16 @@ public class DriverController {
 
   @PutMapping("/{id}")
   public DriverResponseDTO update(@PathVariable Long id,
-      @RequestParam Long driverId,
+      Authentication authentication,
       @Valid @RequestBody DriverRequestDTO requestDTO) {
-    return driverService.update(id, driverId, requestDTO);
+    profileAuthorizationService.requireDriverOwnsProfile(authentication, id);
+    return driverService.update(id, id, requestDTO);
   }
 
   @DeleteMapping("/{id}")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void delete(@PathVariable Long id, @RequestParam Long driverId) {
-    driverService.delete(id, driverId);
+  public void delete(@PathVariable Long id, Authentication authentication) {
+    profileAuthorizationService.requireDriverOwnsProfile(authentication, id);
+    driverService.delete(id, id);
   }
 }

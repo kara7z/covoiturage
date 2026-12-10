@@ -1,7 +1,6 @@
 services:
   db:
     image: postgres:18
-    container_name: covoiturage-db
     restart: unless-stopped
     env_file:
       - .env
@@ -22,7 +21,6 @@ services:
     build:
       context: .
       target: dev
-    container_name: covoiturage-app
     restart: unless-stopped
     working_dir: /build
     entrypoint: ["mvn", "-B", "-ntp", "spring-boot:run"]
