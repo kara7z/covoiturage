@@ -8,8 +8,10 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -43,17 +45,17 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
+  private static final long REFRESH_TOKEN_EXPIRATION_MS = 604800000L;
+
   private final UserAccountRepository accountRepository;
   private final DriverRepository driverRepository;
   private final PassengerRepository passengerRepository;
   private final DriverService driverService;
   private final PassengerService passengerService;
   private final PasswordEncoder passwordEncoder;
+  private final AuthenticationManager authenticationManager;
   private final RefreshTokenRepository refreshTokenRepository;
   private final AccessTokenService accessTokenService;
-
-  @Value("${app.auth.refresh-token-expiration-ms:604800000}")
-  private long refreshTokenExpirationMs;
 
   private final SecureRandom secureRandom = new SecureRandom();
 
@@ -77,8 +79,14 @@ public class AuthServiceImpl implements AuthService {
 
   @Override
   public TokenResponseDTO login(LoginRequestDTO request) {
+    try {
+      authenticationManager.authenticate(
+          UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.password()));
+    } catch (AuthenticationException exception) {
+      throw new UnauthorizedException("INVALID_CREDENTIALS", "Email or password is incorrect");
+    }
     UserAccount account = accountRepository.findByEmail(request.email())
-        .filter(found -> found.isEnabled() && passwordEncoder.matches(request.password(), found.getPasswordHash()))
+        .filter(UserAccount::isEnabled)
         .orElseThrow(() -> new UnauthorizedException("INVALID_CREDENTIALS", "Email or password is incorrect"));
     return issueTokens(account);
   }
@@ -106,7 +114,7 @@ public class AuthServiceImpl implements AuthService {
     secureRandom.nextBytes(randomBytes);
     String refreshToken = Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
     RefreshToken storedToken = new RefreshToken(hash(refreshToken), account,
-        Instant.now().plusMillis(refreshTokenExpirationMs));
+        Instant.now().plusMillis(REFRESH_TOKEN_EXPIRATION_MS));
     refreshTokenRepository.save(storedToken);
     return new TokenResponseDTO("Bearer", accessTokenService.create(account), refreshToken,
         accessTokenService.getExpirationSeconds());
