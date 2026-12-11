@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.youcode.covoiturage.audit.StructuredAuditLogger;
 import com.youcode.covoiturage.dto.TripDetailResponseDTO;
 import com.youcode.covoiturage.dto.TripRequestDTO;
 import com.youcode.covoiturage.dto.TripResponseDTO;
@@ -29,6 +30,7 @@ import com.youcode.covoiturage.security.ProfileAuthorizationService;
 import com.youcode.covoiturage.service.TripService;
 
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -38,12 +40,15 @@ public class TripController {
 
   private final TripService tripService;
   private final ProfileAuthorizationService profileAuthorizationService;
+  private final StructuredAuditLogger auditLogger;
 
   @PostMapping
   public ResponseEntity<TripResponseDTO> create(@Valid @RequestBody TripRequestDTO requestDTO,
-      Authentication authentication) {
+      Authentication authentication, HttpServletRequest request) {
     Long driverId = profileAuthorizationService.requireProfileId(authentication, UserRole.DRIVER);
-    return ResponseEntity.status(HttpStatus.CREATED).body(tripService.create(driverId, requestDTO));
+    TripResponseDTO trip = tripService.create(driverId, requestDTO);
+    auditLogger.info("trip.published", request, HttpStatus.CREATED.value(), trip.id(), null);
+    return ResponseEntity.status(HttpStatus.CREATED).body(trip);
   }
 
   @GetMapping("/search")
@@ -63,13 +68,15 @@ public class TripController {
 
   @PatchMapping("/{id}/cancel")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void cancel(@PathVariable Long id, Authentication authentication) {
+  public void cancel(@PathVariable Long id, Authentication authentication, HttpServletRequest request) {
     tripService.cancel(id, profileAuthorizationService.requireProfileId(authentication, UserRole.DRIVER));
+    auditLogger.info("trip.cancelled", request, HttpStatus.NO_CONTENT.value(), id, null);
   }
 
   @PatchMapping("/{id}/complete")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void complete(@PathVariable Long id, Authentication authentication) {
+  public void complete(@PathVariable Long id, Authentication authentication, HttpServletRequest request) {
     tripService.complete(id, profileAuthorizationService.requireProfileId(authentication, UserRole.DRIVER));
+    auditLogger.info("trip.completed", request, HttpStatus.NO_CONTENT.value(), id, null);
   }
 }
