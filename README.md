@@ -307,8 +307,7 @@ classDiagram
     Reservation ..> ReservationStatus
 ```
 
-[Source Mermaid](documents/shema.txt) · [Export SVG](documents/shema.svg).
-Pour régénérer l'image : `mmdc -i documents/shema.txt -o documents/shema.svg`.
+[Télécharger le diagramme en SVG](documents/shema.svg).
 
 > **`User` est une classe `@MappedSuperclass`** : elle ne crée pas de table.
 > Ses attributs sont hérités par `Driver` et `Passenger` (ils ne sont donc pas
@@ -334,7 +333,7 @@ covoiturage/
 ├── pom.xml                  # Dépendances Maven et configuration du build
 ├── documents/               # Documentation et brief fonctionnel
 │   ├── brief-*.pdf
-│   ├── shema.txt            # Source Mermaid
+│   ├── shema.txt            # Modèle de données (texte)
 │   └── shema.svg            # Diagramme de classes exporté
 └── src/
     ├── main/

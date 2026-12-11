@@ -1,102 +1,74 @@
-classDiagram
-    class User {
-        <<abstract>>
-        -Long id
-        -String firstName
-        -String lastName
-        -String email
-        -String phone
-    }
+The Mermaid class diagram is in README.md under “Modèle de Données”.
 
-    class Driver {
-        -String licenseNumber
-    }
+User (abstract)
+- id: Long
+- firstName: String
+- lastName: String
+- email: String
+- phone: String
 
-    class Passenger
+Driver extends User
+- licenseNumber: String
 
-    class UserAccount {
-        -Long id
-        -String email
-        -String passwordHash
-        -UserRole role
-        -boolean enabled
-    }
+Passenger extends User
 
-    class RefreshToken {
-        -Long id
-        -String tokenHash
-        -Instant expiresAt
-        -boolean revoked
-        -Instant createdAt
-    }
+Vehicle
+- id: Long
+- brand: String
+- model: String
+- licensePlate: String
+- color: String
+- passengerCapacity: Integer
+- driver: Driver
 
-    class UserRole {
-        <<enumeration>>
-        DRIVER
-        PASSENGER
-    }
+Trip
+- id: Long
+- driver: Driver
+- vehicle: Vehicle
+- departureCity: String
+- arrivalCity: String
+- departureDate: LocalDateTime
+- offeredSeats: Integer
+- status: TripStatus
+- stopPoints: List<StopPoint>
 
-    class Vehicle {
-        -Long id
-        -String brand
-        -String model
-        -String licensePlate
-        -String color
-        -Integer passengerCapacity
-    }
+StopPoint
+- id: Long
+- trip: Trip
+- city: String
+- stopOrder: Integer
+- passingTime: LocalDateTime
+- priceFromDeparture: BigDecimal
 
-    class Trip {
-        -Long id
-        -String departureCity
-        -String arrivalCity
-        -LocalDateTime departureDate
-        -Integer offeredSeats
-        -TripStatus status
-    }
+Reservation
+- id: Long
+- passenger: Passenger
+- trip: Trip
+- boardingPoint: String
+- dropOffPoint: String
+- numberOfSeats: Integer
+- totalAmount: BigDecimal
+- reservationDate: LocalDateTime
+- status: ReservationStatus
 
-    class StopPoint {
-        -Long id
-        -String city
-        -Integer stopOrder
-        -LocalDateTime passingTime
-        -BigDecimal priceFromDeparture
-    }
+UserAccount
+- id: Long
+- email: String
+- passwordHash: String
+- role: UserRole
+- enabled: boolean
+- driver: Driver (for a driver account)
+- passenger: Passenger (for a passenger account)
+- refreshTokens: List<RefreshToken> (zero or more)
 
-    class Reservation {
-        -Long id
-        -String boardingPoint
-        -String dropOffPoint
-        -Integer numberOfSeats
-        -BigDecimal totalAmount
-        -LocalDateTime reservationDate
-        -ReservationStatus status
-    }
+RefreshToken
+- id: Long
+- tokenHash: String
+- userAccount: UserAccount (exactly one)
+- expiresAt: Instant
+- revoked: boolean
+- createdAt: Instant
 
-    class TripStatus {
-        <<enumeration>>
-        PUBLISHED
-        FULL
-        COMPLETED
-        CANCELLED
-    }
-
-    class ReservationStatus {
-        <<enumeration>>
-        CONFIRMED
-        CANCELLED
-    }
-
-    User <|-- Driver
-    User <|-- Passenger
-    UserAccount "0..1" -- "0..1" Driver : driver profile
-    UserAccount "0..1" -- "0..1" Passenger : passenger profile
-    UserAccount "1" -- "0..*" RefreshToken : refresh tokens
-    UserAccount ..> UserRole
-    Driver "1" -- "0..*" Vehicle : owns
-    Driver "1" -- "0..*" Trip : drives
-    Vehicle "1" -- "0..*" Trip : used for
-    Trip "1" *-- "2..*" StopPoint : stop points
-    Trip "1" -- "0..*" Reservation : reservations
-    Passenger "1" -- "0..*" Reservation : books
-    Trip ..> TripStatus
-    Reservation ..> ReservationStatus
+TripStatus: PUBLISHED, FULL, COMPLETED, CANCELLED
+ReservationStatus: CONFIRMED, CANCELLED
+UserRole: DRIVER, PASSENGER
