@@ -1,11 +1,15 @@
 package com.youcode.covoiturage.controller;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -19,6 +23,8 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+
+import com.jayway.jsonpath.JsonPath;
 
 @SpringBootTest(properties = {
     "app.seed.enabled=false",
@@ -104,7 +110,96 @@ class ProfileAuthorizationTest {
             .headers(credentials(passenger)))
         .andExpect(status().isForbidden());
     mvc.perform(get("/api/passengers/{id}/reservations", passenger.id()).headers(credentials(driver)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(0));
+  }
+
+  @Test
+  void onlyDriversCanPublishAndManageTripsTheyOwn() throws Exception {
+    long vehicleId = createVehicle(driver);
+    String tripBody = tripBody(vehicleId);
+    mvc.perform(post("/api/trips").headers(credentials(passenger))
+            .contentType(MediaType.APPLICATION_JSON).content(tripBody))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.path").value("/api/trips"));
+    mvc.perform(post("/api/trips").headers(credentials(otherDriver))
+            .contentType(MediaType.APPLICATION_JSON).content(withOwner(tripBody, "driverId", driver)))
         .andExpect(status().isForbidden());
+    mvc.perform(post("/api/trips").headers(credentials(otherDriver))
+            .contentType(MediaType.APPLICATION_JSON).content(tripBody))
+        .andExpect(status().isForbidden());
+
+    long tripId = publishTrip(driver, vehicleId);
+    for (Profile actor : new Profile[] { driver, passenger }) {
+      mvc.perform(get("/api/trips/{id}", tripId).headers(credentials(actor)))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.driverId").value(driver.id()));
+      mvc.perform(get("/api/trips/search").headers(credentials(actor))
+              .param("departureCity", "Rabat").param("arrivalCity", "Casablanca"))
+          .andExpect(status().isOk());
+    }
+    mvc.perform(patch("/api/trips/{id}/complete", tripId).headers(credentials(otherDriver))
+            .param("driverId", driver.id().toString()))
+        .andExpect(status().isForbidden());
+    mvc.perform(patch("/api/trips/{id}/cancel", tripId).headers(credentials(passenger)))
+        .andExpect(status().isForbidden());
+    mvc.perform(delete("/api/trips/{id}", tripId).headers(credentials(driver)))
+        .andExpect(status().isForbidden());
+    mvc.perform(put("/api/trips/{id}", tripId).headers(credentials(driver)))
+        .andExpect(status().isForbidden());
+    mvc.perform(patch("/api/trips/{id}/cancel", tripId).headers(credentials(driver)))
+        .andExpect(status().isNoContent());
+  }
+
+  @Test
+  void reservationWritesAndReadsAreScopedToTheAuthenticatedProfile() throws Exception {
+    long tripId = publishTrip(driver, createVehicle(driver));
+    long otherTripId = publishTrip(otherDriver, createVehicle(otherDriver));
+    mvc.perform(post("/api/reservations").headers(credentials(driver))
+            .contentType(MediaType.APPLICATION_JSON).content(reservationBody(tripId)))
+        .andExpect(status().isForbidden());
+    mvc.perform(post("/api/reservations").headers(credentials(otherPassenger))
+            .contentType(MediaType.APPLICATION_JSON)
+            .content(withOwner(reservationBody(tripId), "passengerId", passenger)))
+        .andExpect(status().isForbidden());
+
+    long reservationId = bookTrip(passenger, tripId);
+    long otherReservationId = bookTrip(otherPassenger, tripId);
+    long otherTripReservationId = bookTrip(passenger, otherTripId);
+    mvc.perform(get("/api/reservations/{id}", reservationId))
+        .andExpect(status().isUnauthorized());
+    mvc.perform(get("/api/reservations/{id}", reservationId).headers(credentials(otherPassenger)))
+        .andExpect(status().isForbidden())
+        .andExpect(jsonPath("$.code").value("FORBIDDEN"));
+    mvc.perform(get("/api/reservations/{id}", reservationId).headers(credentials(otherDriver)))
+        .andExpect(status().isForbidden());
+    for (Profile actor : new Profile[] { passenger, driver }) {
+      mvc.perform(get("/api/reservations/{id}", reservationId).headers(credentials(actor)))
+          .andExpect(status().isOk())
+          .andExpect(jsonPath("$.passengerId").value(passenger.id()));
+    }
+    mvc.perform(get("/api/reservations").headers(credentials(passenger)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[*].id").value(containsInAnyOrder((int) reservationId, (int) otherTripReservationId)));
+    mvc.perform(get("/api/reservations").headers(credentials(driver)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[*].id").value(containsInAnyOrder((int) reservationId, (int) otherReservationId)));
+    mvc.perform(get("/api/passengers/{id}/reservations", passenger.id()).headers(credentials(driver)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.totalElements").value(1))
+        .andExpect(jsonPath("$.content[0].id").value(reservationId));
+
+    mvc.perform(patch("/api/reservations/{id}/cancel", reservationId).headers(credentials(otherPassenger))
+            .param("passengerId", passenger.id().toString()))
+        .andExpect(status().isForbidden());
+    mvc.perform(patch("/api/reservations/{id}/cancel", reservationId).headers(credentials(driver)))
+        .andExpect(status().isForbidden());
+    mvc.perform(put("/api/reservations/{id}", reservationId).headers(credentials(passenger)))
+        .andExpect(status().isForbidden());
+    mvc.perform(delete("/api/reservations/{id}", reservationId).headers(credentials(passenger)))
+        .andExpect(status().isForbidden());
+    mvc.perform(patch("/api/reservations/{id}/cancel", reservationId).headers(credentials(passenger)))
+        .andExpect(status().isNoContent());
   }
 
   @Test
@@ -175,7 +270,48 @@ class ProfileAuthorizationTest {
             .content(body))
         .andExpect(status().isCreated())
         .andReturn();
-    return new Profile(extractId(result), email);
+    String loginBody = """
+        {"email":"%s","password":"%s"}
+        """.formatted(email, PASSWORD);
+    String loginResponse = mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+            .content(loginBody))
+        .andExpect(status().isOk())
+        .andReturn().getResponse().getContentAsString();
+    return new Profile(extractId(result), email, JsonPath.read(loginResponse, "$.accessToken"));
+  }
+
+  private long publishTrip(Profile owner, long vehicleId) throws Exception {
+    return extractId(mvc.perform(post("/api/trips").headers(credentials(owner))
+            .contentType(MediaType.APPLICATION_JSON).content(tripBody(vehicleId)))
+        .andExpect(status().isCreated())
+        .andReturn());
+  }
+
+  private long bookTrip(Profile owner, long tripId) throws Exception {
+    return extractId(mvc.perform(post("/api/reservations").headers(credentials(owner))
+            .contentType(MediaType.APPLICATION_JSON).content(reservationBody(tripId)))
+        .andExpect(status().isCreated())
+        .andReturn());
+  }
+
+  private String tripBody(long vehicleId) {
+    LocalDateTime departure = LocalDateTime.now().plusDays(3).withNano(0);
+    return """
+        {"vehicleId":%d,"offeredSeats":2,"stopPoints":[
+          {"city":"Rabat","passingTime":"%s","priceFromDeparture":0},
+          {"city":"Casablanca","passingTime":"%s","priceFromDeparture":50}]}
+        """.formatted(vehicleId, departure, departure.plusHours(1));
+  }
+
+  private String reservationBody(long tripId) {
+    return """
+        {"tripId":%d,"boardingPoint":"Rabat","dropOffPoint":"Casablanca","numberOfSeats":1,
+         "totalAmount":50,"reservationDate":"%s","status":"CONFIRMED"}
+        """.formatted(tripId, LocalDateTime.now().withNano(0));
+  }
+
+  private String withOwner(String body, String field, Profile owner) {
+    return "{\"%s\":%d,%s".formatted(field, owner.id(), body.substring(1));
   }
 
   private long createVehicle(Profile owner) throws Exception {
@@ -218,10 +354,10 @@ class ProfileAuthorizationTest {
 
   private HttpHeaders credentials(Profile profile) {
     HttpHeaders headers = new HttpHeaders();
-    headers.setBasicAuth(profile.email(), PASSWORD);
+    headers.setBearerAuth(profile.accessToken());
     return headers;
   }
 
-  private record Profile(Long id, String email) {
+  private record Profile(Long id, String email, String accessToken) {
   }
 }

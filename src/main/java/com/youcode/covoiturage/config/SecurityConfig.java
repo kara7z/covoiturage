@@ -2,6 +2,7 @@ package com.youcode.covoiturage.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -30,6 +31,12 @@ public class SecurityConfig {
             .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
             .requestMatchers("/api/auth/**").permitAll()
             .requestMatchers("/api/drivers/*/vehicles", "/api/drivers/*/vehicles/**").hasRole("DRIVER")
+            .requestMatchers(HttpMethod.POST, "/api/trips").hasRole("DRIVER")
+            .requestMatchers(HttpMethod.PATCH, "/api/trips/*/cancel", "/api/trips/*/complete").hasRole("DRIVER")
+            .requestMatchers(HttpMethod.POST, "/api/reservations").hasRole("PASSENGER")
+            .requestMatchers(HttpMethod.PATCH, "/api/reservations/*/cancel").hasRole("PASSENGER")
+            .requestMatchers(HttpMethod.PUT, "/api/trips/*", "/api/reservations/*").denyAll()
+            .requestMatchers(HttpMethod.DELETE, "/api/trips/*", "/api/reservations/*").denyAll()
             .anyRequest().authenticated())
         .exceptionHandling(exceptions -> exceptions
             .authenticationEntryPoint((request, response, exception) ->

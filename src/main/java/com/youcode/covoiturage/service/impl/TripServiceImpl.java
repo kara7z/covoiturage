@@ -59,8 +59,17 @@ public class TripServiceImpl implements TripService {
   @Override
   @Transactional
   public TripResponseDTO create(TripRequestDTO requestDTO) {
-    log.info("Creating trip for driver id {} with vehicle id {}", requestDTO.driverId(), requestDTO.vehicleId());
-    Driver driver = findDriver(requestDTO.driverId());
+    return create(requestDTO.driverId(), requestDTO);
+  }
+
+  @Override
+  @Transactional
+  public TripResponseDTO create(Long driverId, TripRequestDTO requestDTO) {
+    if (requestDTO.driverId() != null && !requestDTO.driverId().equals(driverId)) {
+      throw new ForbiddenException("NOT_OWNER", "Drivers can only publish trips for themselves");
+    }
+    log.info("Creating trip for driver id {} with vehicle id {}", driverId, requestDTO.vehicleId());
+    Driver driver = findDriver(driverId);
     Vehicle vehicle = findVehicle(requestDTO.vehicleId());
     ensureVehicleOwnership(driver, vehicle);
     List<TripStopRequestDTO> stops = validateStops(requestDTO.stopPoints());
@@ -180,10 +189,7 @@ public class TripServiceImpl implements TripService {
           return new ResourceNotFoundException("Trip not found with id " + id);
         });
 
-    if (!trip.getDriver().getId().equals(driverId)) {
-      log.warn("Driver {} is not the owner of trip {}", driverId, id);
-      throw new ForbiddenException("NOT_OWNER", "Trip does not belong to driver " + driverId);
-    }
+    ensureTripOwnership(trip, driverId);
 
     if (trip.getStatus() == TripStatus.COMPLETED || trip.getStatus() == TripStatus.CANCELLED) {
       throw new BusinessRuleException("FINAL_STATUS",
@@ -213,10 +219,7 @@ public class TripServiceImpl implements TripService {
           return new ResourceNotFoundException("Trip not found with id " + id);
         });
 
-    if (!trip.getDriver().getId().equals(driverId)) {
-      log.warn("Driver {} is not the owner of trip {}", driverId, id);
-      throw new ForbiddenException("NOT_OWNER", "Trip does not belong to driver " + driverId);
-    }
+    ensureTripOwnership(trip, driverId);
 
     if (trip.getStatus() == TripStatus.COMPLETED || trip.getStatus() == TripStatus.CANCELLED) {
       throw new BusinessRuleException("FINAL_STATUS",

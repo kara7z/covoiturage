@@ -23,6 +23,12 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
 
   Page<Reservation> findByPassengerId(Long passengerId, Pageable pageable);
 
+  List<Reservation> findByPassengerId(Long passengerId);
+
+  List<Reservation> findByTripDriverId(Long driverId);
+
+  Page<Reservation> findByPassengerIdAndTripDriverId(Long passengerId, Long driverId, Pageable pageable);
+
   @Query("""
       select coalesce(sum(r.numberOfSeats), 0) from Reservation r
       where r.trip.id = :tripId
