@@ -70,7 +70,7 @@ Variables d'environnement disponibles :
 | `POSTGRES_DB` | Nom de la base PostgreSQL | `covoiturage` |
 | `POSTGRES_USER` | Utilisateur de la base de données | `covoiturage` |
 | `POSTGRES_PASSWORD` | Mot de passe de la base | `covoiturage` |
-| `POSTGRES_PORT` | Port PostgreSQL (hôte) | `5432` (exposé en `5433` via docker-compose) |
+| `POSTGRES_PORT` | Port PostgreSQL (hôte) | `5432` |
 | `DB_HOST` | Hôte de la base de données | `covoiturage-db` (docker) ou `localhost` |
 | `DB_PORT` | Port de connexion à la base | `5432` |
 | `DB_NAME` | Nom de la base de données | `covoiturage` |
@@ -103,7 +103,9 @@ Variables d'environnement disponibles :
 
 3. **Accéder aux services** :
    - **API Backend** : [http://localhost:8081](http://localhost:8081)
-   - **PostgreSQL** : `localhost:5433` (identifiants définis dans `.env`)
+   - **PostgreSQL** : `localhost:5432` par défaut (identifiants définis dans `.env`)
+   - **Elasticsearch** : [http://localhost:9200](http://localhost:9200)
+   - **Kibana** : [http://localhost:5601](http://localhost:5601)
 
 4. **Après une modification du code Java** — recompiler et redémarrer :
    ```bash
@@ -118,6 +120,11 @@ Variables d'environnement disponibles :
    ```bash
    docker compose logs -f app
    ```
+   Les logs fichier sont structures en JSON; Filebeat les envoie dans
+   Elasticsearch sous `covoiturage-app-*`. Kibana est disponible sur
+   `http://localhost:5601`; les evenements d'audit exposent notamment
+   `event.action`, `environment`, `userId`, `userRole`, `endpoint`,
+   `httpStatus`, `tripId` et `reservationId`.
 
 6. **Arrêter les conteneurs** :
    ```bash

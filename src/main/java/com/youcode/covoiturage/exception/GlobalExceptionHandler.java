@@ -18,26 +18,43 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.servlet.NoHandlerFoundException;
 
+import com.youcode.covoiturage.audit.StructuredAuditLogger;
 import com.youcode.covoiturage.dto.ApiErrorResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
+@RequiredArgsConstructor
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
   private static final String TYPE_PREFIX = "https://api.covoiturage.local/problems/";
+  private final StructuredAuditLogger auditLogger;
 
   @ExceptionHandler(BusinessException.class)
   public ResponseEntity<?> handleBusiness(BusinessException exception, HttpServletRequest request) {
     if (exception.getHttpStatus() == HttpStatus.UNAUTHORIZED
         || exception.getHttpStatus() == HttpStatus.FORBIDDEN) {
-      log.warn("Security error [{}] on {}", exception.getHttpStatus().value(), request.getRequestURI());
+      auditLogger.security(exception.getHttpStatus() == HttpStatus.UNAUTHORIZED
+          ? "security.authentication_failed" : "security.access_denied",
+          request, exception.getHttpStatus().value(), exception.getErrorCode());
       return ResponseEntity.status(exception.getHttpStatus())
           .body(ApiErrorResponse.security(exception.getHttpStatus(), request.getRequestURI()));
     }
-    log.warn("Business error [{}]: {}", exception.getErrorCode(), exception.getMessage());
+    if (exception.getHttpStatus() == HttpStatus.CONFLICT) {
+      Long tripId = exception instanceof BusinessRuleException rule ? rule.getTripId() : null;
+      Long reservationId = exception instanceof BusinessRuleException rule ? rule.getReservationId() : null;
+      String event = switch (exception.getErrorCode()) {
+        case "TRIP_FULL" -> "business.trip_full";
+        case "CANCELLATION_TOO_LATE" -> "business.cancellation_window_expired";
+        default -> "business.conflict";
+      };
+      auditLogger.businessFailure(event, request, exception.getHttpStatus().value(),
+          exception.getErrorCode(), tripId, reservationId);
+    }
+    log.warn("Business error [{}]", exception.getErrorCode());
     return ResponseEntity.status(exception.getHttpStatus())
         .body(buildProblem(exception.getHttpStatus(), exception.getErrorCode(), exception.getMessage(), request));
   }
@@ -90,6 +107,7 @@ public class GlobalExceptionHandler {
       HttpServletRequest request) {
     if (exception.getMostSpecificCause() instanceof SQLException sqlException
         && "23505".equals(sqlException.getSQLState())) {
+      auditLogger.businessFailure("business.conflict", request, HttpStatus.CONFLICT.value(), "ALREADY_EXISTS");
       return ResponseEntity.status(HttpStatus.CONFLICT)
           .body(buildProblem(HttpStatus.CONFLICT, "ALREADY_EXISTS", "A unique value already exists", request));
     }

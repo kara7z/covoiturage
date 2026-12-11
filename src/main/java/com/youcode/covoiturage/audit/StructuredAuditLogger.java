@@ -33,13 +33,36 @@ public class StructuredAuditLogger {
     write(false, event, request, httpStatus, tripId, reservationId, null);
   }
 
+  public void infoForUser(String event, String endpoint, int httpStatus, UserAccount account,
+      Long tripId, Long reservationId) {
+    var eventBuilder = log.atInfo();
+    eventBuilder
+        .addKeyValue("timestamp", Instant.now().toString())
+        .addKeyValue("event.action", event)
+        .addKeyValue("environment", environment)
+        .addKeyValue("userId", account.getId())
+        .addKeyValue("userRole", account.getRole().name())
+        .addKeyValue("endpoint", endpoint)
+        .addKeyValue("httpStatus", httpStatus)
+        .addKeyValue("tripId", tripId)
+        .addKeyValue("reservationId", reservationId)
+        .addKeyValue("errorCode", null)
+        .log("application audit event");
+  }
+
   public void security(String event, HttpServletRequest request, int httpStatus, String errorCode) {
     write(true, event, request, httpStatus, null, null, errorCode);
   }
 
   public void businessFailure(String event, HttpServletRequest request, int httpStatus, String errorCode) {
-    write(true, event, request, httpStatus, idFromPath(request, "trips"),
-        idFromPath(request, "reservations"), errorCode);
+    businessFailure(event, request, httpStatus, errorCode, null, null);
+  }
+
+  public void businessFailure(String event, HttpServletRequest request, int httpStatus, String errorCode,
+      Long tripId, Long reservationId) {
+    write(true, event, request, httpStatus,
+        tripId != null ? tripId : idFromPath(request, "trips"),
+        reservationId != null ? reservationId : idFromPath(request, "reservations"), errorCode);
   }
 
   private void write(boolean warning, String event, HttpServletRequest request, int httpStatus,
@@ -69,7 +92,7 @@ public class StructuredAuditLogger {
     var eventBuilder = warning ? log.atWarn() : log.atInfo();
     eventBuilder
         .addKeyValue("timestamp", Instant.now().toString())
-        .addKeyValue("event", event)
+        .addKeyValue("event.action", event)
         .addKeyValue("environment", environment)
         .addKeyValue("userId", userId)
         .addKeyValue("userRole", userRole)

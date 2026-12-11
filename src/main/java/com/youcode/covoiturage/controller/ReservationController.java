@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.youcode.covoiturage.audit.StructuredAuditLogger;
 import com.youcode.covoiturage.dto.ReservationRequestDTO;
 import com.youcode.covoiturage.dto.ReservationResponseDTO;
 import com.youcode.covoiturage.enums.UserRole;
@@ -21,6 +22,7 @@ import com.youcode.covoiturage.security.ProfileAuthorizationService;
 import com.youcode.covoiturage.service.ReservationService;
 
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -30,12 +32,17 @@ public class ReservationController {
 
   private final ReservationService reservationService;
   private final ProfileAuthorizationService profileAuthorizationService;
+  private final StructuredAuditLogger auditLogger;
 
   @PostMapping
   public ResponseEntity<ReservationResponseDTO> create(
-      @Valid @RequestBody ReservationRequestDTO requestDTO, Authentication authentication) {
+      @Valid @RequestBody ReservationRequestDTO requestDTO, Authentication authentication,
+      HttpServletRequest request) {
     Long passengerId = profileAuthorizationService.requireProfileId(authentication, UserRole.PASSENGER);
-    return ResponseEntity.status(HttpStatus.CREATED).body(reservationService.create(passengerId, requestDTO));
+    ReservationResponseDTO reservation = reservationService.create(passengerId, requestDTO);
+    auditLogger.info("reservation.created", request, HttpStatus.CREATED.value(),
+        requestDTO.tripId(), reservation.id());
+    return ResponseEntity.status(HttpStatus.CREATED).body(reservation);
   }
 
   @GetMapping
@@ -52,7 +59,8 @@ public class ReservationController {
   @ResponseStatus(HttpStatus.NO_CONTENT)
   public void cancel(
       @PathVariable Long id,
-      Authentication authentication) {
+      Authentication authentication, HttpServletRequest request) {
     reservationService.cancel(id, profileAuthorizationService.requireProfileId(authentication, UserRole.PASSENGER));
+    auditLogger.info("reservation.cancelled", request, HttpStatus.NO_CONTENT.value(), null, id);
   }
 }

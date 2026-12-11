@@ -125,7 +125,7 @@ public class ReservationServiceImpl implements ReservationService {
     LocalDateTime deadline = trip.getDepartureDate().minusHours(24);
     if (LocalDateTime.now().isAfter(deadline)) {
       throw new BusinessRuleException("CANCELLATION_TOO_LATE",
-          "Cancellation must be done at least 24 hours before departure");
+          "Cancellation must be done at least 24 hours before departure", trip.getId(), id);
     }
 
     reservation.setStatus(ReservationStatus.CANCELLED);
@@ -292,7 +292,7 @@ public class ReservationServiceImpl implements ReservationService {
     long remainingSeats = Math.max(trip.getOfferedSeats() - confirmedSeats, 0);
     if (numberOfSeats > remainingSeats) {
       throw new BusinessRuleException("TRIP_FULL",
-          "Not enough seats available. Remaining: " + remainingSeats);
+          "Not enough seats available. Remaining: " + remainingSeats, trip.getId(), null);
     }
   }
 

@@ -14,7 +14,9 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.http.HttpStatus;
 
+import com.youcode.covoiturage.audit.StructuredAuditLogger;
 import com.youcode.covoiturage.dto.DriverRegistrationRequestDTO;
 import com.youcode.covoiturage.dto.DriverRequestDTO;
 import com.youcode.covoiturage.dto.DriverResponseDTO;
@@ -56,6 +58,7 @@ public class AuthServiceImpl implements AuthService {
   private final AuthenticationManager authenticationManager;
   private final RefreshTokenRepository refreshTokenRepository;
   private final AccessTokenService accessTokenService;
+  private final StructuredAuditLogger auditLogger;
 
   private final SecureRandom secureRandom = new SecureRandom();
 
@@ -88,7 +91,9 @@ public class AuthServiceImpl implements AuthService {
     UserAccount account = accountRepository.findByEmail(request.email())
         .filter(UserAccount::isEnabled)
         .orElseThrow(() -> new UnauthorizedException("INVALID_CREDENTIALS", "Email or password is incorrect"));
-    return issueTokens(account);
+    TokenResponseDTO tokens = issueTokens(account);
+    auditLogger.infoForUser("auth.login", "POST /api/auth/login", HttpStatus.OK.value(), account, null, null);
+    return tokens;
   }
 
   @Override
@@ -99,7 +104,10 @@ public class AuthServiceImpl implements AuthService {
     }
     storedToken.revoke();
     refreshTokenRepository.save(storedToken);
-    return issueTokens(storedToken.getUserAccount());
+    UserAccount account = storedToken.getUserAccount();
+    TokenResponseDTO tokens = issueTokens(account);
+    auditLogger.infoForUser("auth.refresh", "POST /api/auth/refresh", HttpStatus.OK.value(), account, null, null);
+    return tokens;
   }
 
   @Override
@@ -107,6 +115,8 @@ public class AuthServiceImpl implements AuthService {
     RefreshToken storedToken = findUsableRefreshToken(request.refreshToken());
     storedToken.revoke();
     refreshTokenRepository.save(storedToken);
+    auditLogger.infoForUser("auth.logout", "POST /api/auth/logout", HttpStatus.NO_CONTENT.value(),
+        storedToken.getUserAccount(), null, null);
   }
 
   private TokenResponseDTO issueTokens(UserAccount account) {
