@@ -29,7 +29,8 @@ public class SecurityConfig {
     return http
         .authorizeHttpRequests(requests -> requests
             .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-            .requestMatchers("/api/auth/**").permitAll()
+            .requestMatchers(HttpMethod.POST, "/api/auth/register/driver", "/api/auth/register/passenger",
+                "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
             .requestMatchers("/api/drivers/*/vehicles", "/api/drivers/*/vehicles/**").hasRole("DRIVER")
             .requestMatchers(HttpMethod.POST, "/api/trips").hasRole("DRIVER")
             .requestMatchers(HttpMethod.PATCH, "/api/trips/*/cancel", "/api/trips/*/complete").hasRole("DRIVER")
