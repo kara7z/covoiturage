@@ -1,0 +1,18 @@
+filebeat.inputs:
+  - type: filestream
+    id: covoiturage-application
+    enabled: true
+    paths:
+      - /var/log/covo/app.log
+    fields:
+      service.name: covoiturage
+    fields_under_root: true
+
+setup.ilm.enabled: false
+setup.template.name: covoiturage-app
+setup.template.pattern: covoiturage-app-*
+
+output.elasticsearch:
+  hosts:
+    - http://elasticsearch:9200
+  index: covoiturage-app-%{+yyyy.MM.dd}

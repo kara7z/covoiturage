@@ -86,7 +86,7 @@ Variables d'environnement disponibles :
 
 ### Avec Docker & Docker Compose (Recommandé)
 
-1. **Construire et lancer les conteneurs (Base de données + Application)** :
+1. **Construire et lancer l'application, Elasticsearch, Kibana et Filebeat** :
    ```bash
    docker compose up -d --build
    ```
@@ -94,7 +94,9 @@ Variables d'environnement disponibles :
    l'étape `dev` du `Dockerfile` (Maven + JDK), monte `./src` et exécute
    `mvn spring-boot:run`. Aucune compilation sur la machine hôte n'est
    nécessaire, et **Spring Boot DevTools est actif** (redémarrage automatique
-   dès que les classes sont recompilées).
+   dès que les classes sont recompilées). Filebeat transfère automatiquement
+   `/var/log/covo/app.log` vers Elasticsearch dans les index
+   `covoiturage-app-*`.
 
 2. **Vérifier l'état des conteneurs** :
    ```bash
@@ -104,6 +106,11 @@ Variables d'environnement disponibles :
 3. **Accéder aux services** :
    - **API Backend** : [http://localhost:8081](http://localhost:8081)
    - **PostgreSQL** : `localhost:5433` (identifiants définis dans `.env`)
+   - **Elasticsearch** : [http://localhost:9200](http://localhost:9200)
+   - **Kibana** : [http://localhost:5601](http://localhost:5601)
+   - Dans Kibana, crée une data view `covoiturage-app-*` pour consulter les logs.
+     Elasticsearch et Kibana sont configurés sans authentification pour le
+     développement local et leurs ports sont liés à `127.0.0.1`.
 
 4. **Après une modification du code Java** — recompiler et redémarrer :
    ```bash
@@ -117,6 +124,11 @@ Variables d'environnement disponibles :
 5. **Consulter les logs** :
    ```bash
    docker compose logs -f app
+   ```
+   Pour vérifier l'expédition et l'indexation :
+   ```bash
+   docker compose logs -f filebeat
+   curl "http://localhost:9200/covoiturage-app-*/_search?pretty"
    ```
 
 6. **Arrêter les conteneurs** :
@@ -286,10 +298,11 @@ classDiagram
 
 ```text
 covoiturage/
-├── compose.yml              # Configuration Docker Compose (App + PostgreSQL)
+├── compose.yml              # Application, PostgreSQL, Elasticsearch, Kibana, Filebeat
 ├── Dockerfile               # Image Docker pour le déploiement du conteneur Spring Boot
 ├── .env.example             # Modèle des variables d'environnement
 ├── pom.xml                  # Dépendances Maven et configuration du build
+├── docker/filebeat/         # Configuration d'expédition des logs vers Elasticsearch
 ├── documents/               # Documentation et brief fonctionnel
 │   ├── brief-*.pdf
 │   └── shema.txt
