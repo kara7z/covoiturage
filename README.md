@@ -202,10 +202,113 @@ d'un autre compte du même rôle sont couvertes par les tests MockMvc.
 
 ## Modèle de Données
 
-![Diagramme de classes Covoiturage](documents/shema.svg)
+```mermaid
+classDiagram
+    class User {
+        <<abstract>>
+        -Long id
+        -String firstName
+        -String lastName
+        -String email
+        -String phone
+    }
 
-Source : [`documents/shema.txt`](documents/shema.txt). Pour régénérer l'image :
-`plantuml -tsvg documents/shema.txt`.
+    class Driver {
+        -String licenseNumber
+    }
+
+    class Passenger
+
+    class UserAccount {
+        -Long id
+        -String email
+        -String passwordHash
+        -UserRole role
+        -boolean enabled
+    }
+
+    class RefreshToken {
+        -Long id
+        -String tokenHash
+        -Instant expiresAt
+        -boolean revoked
+        -Instant createdAt
+    }
+
+    class UserRole {
+        <<enumeration>>
+        DRIVER
+        PASSENGER
+    }
+
+    class Vehicle {
+        -Long id
+        -String brand
+        -String model
+        -String licensePlate
+        -String color
+        -Integer passengerCapacity
+    }
+
+    class Trip {
+        -Long id
+        -String departureCity
+        -String arrivalCity
+        -LocalDateTime departureDate
+        -Integer offeredSeats
+        -TripStatus status
+    }
+
+    class StopPoint {
+        -Long id
+        -String city
+        -Integer stopOrder
+        -LocalDateTime passingTime
+        -BigDecimal priceFromDeparture
+    }
+
+    class Reservation {
+        -Long id
+        -String boardingPoint
+        -String dropOffPoint
+        -Integer numberOfSeats
+        -BigDecimal totalAmount
+        -LocalDateTime reservationDate
+        -ReservationStatus status
+    }
+
+    class TripStatus {
+        <<enumeration>>
+        PUBLISHED
+        FULL
+        COMPLETED
+        CANCELLED
+    }
+
+    class ReservationStatus {
+        <<enumeration>>
+        CONFIRMED
+        CANCELLED
+    }
+
+    User <|-- Driver
+    User <|-- Passenger
+    UserAccount "0..1" -- "0..1" Driver : driver profile
+    UserAccount "0..1" -- "0..1" Passenger : passenger profile
+    UserAccount "1" -- "0..*" RefreshToken : refresh tokens
+    UserAccount ..> UserRole
+    Driver "1" -- "0..*" Vehicle : owns
+    Driver "1" -- "0..*" Trip : drives
+    Vehicle "1" -- "0..*" Trip : used for
+    Trip "1" *-- "2..*" StopPoint : stop points
+    Trip "1" -- "0..*" Reservation : reservations
+    Passenger "1" -- "0..*" Reservation : books
+    Trip ..> TripStatus
+    Reservation ..> ReservationStatus
+```
+
+[Source Mermaid](documents/shema.txt) · [Export SVG](documents/shema.svg).
+Pour régénérer l'image : `mmdc -i documents/shema.txt -o documents/shema.svg`.
 
 > **`User` est une classe `@MappedSuperclass`** : elle ne crée pas de table.
 > Ses attributs sont hérités par `Driver` et `Passenger` (ils ne sont donc pas
@@ -231,7 +334,7 @@ covoiturage/
 ├── pom.xml                  # Dépendances Maven et configuration du build
 ├── documents/               # Documentation et brief fonctionnel
 │   ├── brief-*.pdf
-│   ├── shema.txt            # Source PlantUML
+│   ├── shema.txt            # Source Mermaid
 │   └── shema.svg            # Diagramme de classes exporté
 └── src/
     ├── main/
