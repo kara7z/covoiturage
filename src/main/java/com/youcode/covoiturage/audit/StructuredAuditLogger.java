@@ -16,7 +16,6 @@ import com.youcode.covoiturage.repository.UserAccountRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 
-/** Writes application audit events as structured fields, without request bodies or credentials. */
 @Component
 @RequiredArgsConstructor
 public class StructuredAuditLogger {

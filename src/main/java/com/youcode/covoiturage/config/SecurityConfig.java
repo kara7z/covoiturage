@@ -14,7 +14,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-import jakarta.servlet.DispatcherType;
 import lombok.RequiredArgsConstructor;
 
 @Configuration(proxyBeanMethods = false)
@@ -28,9 +27,9 @@ public class SecurityConfig {
   SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
     return http
         .authorizeHttpRequests(requests -> requests
-            .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
             .requestMatchers(HttpMethod.POST, "/api/auth/register/driver", "/api/auth/register/passenger",
-                "/api/auth/login", "/api/auth/refresh", "/api/auth/logout").permitAll()
+                "/api/auth/login", "/api/auth/refresh", "/api/auth/logout")
+            .permitAll()
             .requestMatchers("/api/drivers/*/vehicles", "/api/drivers/*/vehicles/**").hasRole("DRIVER")
             .requestMatchers(HttpMethod.POST, "/api/trips").hasRole("DRIVER")
             .requestMatchers(HttpMethod.PATCH, "/api/trips/*/cancel", "/api/trips/*/complete").hasRole("DRIVER")
@@ -40,14 +39,13 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.DELETE, "/api/trips/*", "/api/reservations/*").denyAll()
             .anyRequest().authenticated())
         .exceptionHandling(exceptions -> exceptions
-            .authenticationEntryPoint((request, response, exception) ->
-                errorResponseWriter.write(HttpStatus.UNAUTHORIZED, request, response))
-            .accessDeniedHandler((request, response, exception) ->
-                errorResponseWriter.write(HttpStatus.FORBIDDEN, request, response)))
+            .authenticationEntryPoint(
+                (request, response, exception) -> errorResponseWriter.write(HttpStatus.UNAUTHORIZED, request, response))
+            .accessDeniedHandler(
+                (request, response, exception) -> errorResponseWriter.write(HttpStatus.FORBIDDEN, request, response)))
         .sessionManagement(sessions -> sessions.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .csrf(AbstractHttpConfigurer::disable)
         .logout(AbstractHttpConfigurer::disable)
-        .requestCache(AbstractHttpConfigurer::disable)
         .addFilterBefore(bearerTokenFilter, UsernamePasswordAuthenticationFilter.class)
         .build();
   }
