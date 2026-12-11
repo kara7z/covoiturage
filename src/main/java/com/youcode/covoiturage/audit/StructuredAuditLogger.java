@@ -43,11 +43,14 @@ public class StructuredAuditLogger {
         .addKeyValue("userId", account.getId())
         .addKeyValue("userRole", account.getRole().name())
         .addKeyValue("endpoint", endpoint)
-        .addKeyValue("httpStatus", httpStatus)
-        .addKeyValue("tripId", tripId)
-        .addKeyValue("reservationId", reservationId)
-        .addKeyValue("errorCode", null)
-        .log("application audit event");
+        .addKeyValue("httpStatus", httpStatus);
+    if (tripId != null) {
+      eventBuilder.addKeyValue("tripId", tripId);
+    }
+    if (reservationId != null) {
+      eventBuilder.addKeyValue("reservationId", reservationId);
+    }
+    eventBuilder.log("application audit event");
   }
 
   public void security(String event, HttpServletRequest request, int httpStatus, String errorCode) {
@@ -94,14 +97,24 @@ public class StructuredAuditLogger {
         .addKeyValue("timestamp", Instant.now().toString())
         .addKeyValue("event.action", event)
         .addKeyValue("environment", environment)
-        .addKeyValue("userId", userId)
-        .addKeyValue("userRole", userRole)
         .addKeyValue("endpoint", request.getMethod() + " " + request.getRequestURI())
-        .addKeyValue("httpStatus", httpStatus)
-        .addKeyValue("tripId", tripId)
-        .addKeyValue("reservationId", reservationId)
-        .addKeyValue("errorCode", errorCode)
-        .log("application audit event");
+        .addKeyValue("httpStatus", httpStatus);
+    if (userId != null) {
+      eventBuilder.addKeyValue("userId", userId);
+    }
+    if (userRole != null) {
+      eventBuilder.addKeyValue("userRole", userRole);
+    }
+    if (tripId != null) {
+      eventBuilder.addKeyValue("tripId", tripId);
+    }
+    if (reservationId != null) {
+      eventBuilder.addKeyValue("reservationId", reservationId);
+    }
+    if (errorCode != null) {
+      eventBuilder.addKeyValue("errorCode", errorCode);
+    }
+    eventBuilder.log("application audit event");
   }
 
   private Long idFromPath(HttpServletRequest request, String collection) {

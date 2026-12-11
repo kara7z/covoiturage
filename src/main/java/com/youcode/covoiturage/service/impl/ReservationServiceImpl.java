@@ -266,6 +266,10 @@ public class ReservationServiceImpl implements ReservationService {
   }
 
   private void validateTripIsPublished(Trip trip) {
+    if (trip.getStatus() == TripStatus.FULL) {
+      throw new BusinessRuleException("TRIP_FULL",
+          "Trip " + trip.getId() + " has no remaining seats", trip.getId(), null);
+    }
     if (trip.getStatus() != TripStatus.PUBLISHED) {
       throw new BadRequestException("TRIP_NOT_PUBLISHED",
           "Trip " + trip.getId() + " is not published");

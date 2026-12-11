@@ -125,6 +125,9 @@ Variables d'environnement disponibles :
    `http://localhost:5601`; les evenements d'audit exposent notamment
    `event.action`, `environment`, `userId`, `userRole`, `endpoint`,
    `httpStatus`, `tripId` et `reservationId`.
+   Les recherches Kibana et les scenarios de verification sont documentes dans
+   [documents/observability.md](documents/observability.md); les objets Kibana
+   peuvent etre importes depuis `documents/covoiturage-observability.ndjson`.
 
 6. **Arrêter les conteneurs** :
    ```bash
