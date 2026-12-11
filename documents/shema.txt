@@ -1,57 +1,110 @@
-Driver
-- id: Long
-- lastName: String
-- firstName: String
-- email: String
-- phone: String
-- licenseNumber: String
-Passenger
-- id: Long
-- lastName: String
-- firstName: String
-- email: String
-- phone: String
-Vehicle
-- id: Long
-- brand: String
-- model: String
-- licensePlate: String
-- color: String
-- passengerCapacity: Integer
-- driver: Driver
-Trip
-- id: Long
-- driver: Driver
-- vehicle: Vehicle
-- departureCity: String
-- arrivalCity: String
-- departureDate: LocalDateTime
-- offeredSeats: Integer
-- status: StatutTrajet
-- stopPoints: List<StopPoint>
-StopPoint
-- id: Long
-- trip: Trip
-- city: String
-- order: Integer
-- passingTime: LocalDateTime
-- priceFromDeparture: BigDecimal
-Reservation
-- id: Long
-- passenger: Passenger
-- trip: Trip
-- boardingPoint: String
-- dropOffPoint: String
-- numberOfSeats: Integer
-- totalAmount: BigDecimal
-- reservationDate: LocalDateTime
-- status: StatutReservation
-Enums
-TripStatus (Trip status):
-- PUBLISHED
-- FULL
-- COMPLETED
-- CANCELLED
-ReservationStatus (Reservation status):
-- CONFIRMED
-- CANCELLED
+@startuml
+!pragma layout smetana
+hide empty members
+skinparam classAttributeIconSize 0
+title Covoiturage class model
+
+package "Authentication" {
+  class UserAccount {
+    - id: Long
+    - email: String
+    - passwordHash: String
+    - role: UserRole
+    - enabled: boolean
+  }
+
+  class RefreshToken {
+    - id: Long
+    - tokenHash: String
+    - expiresAt: Instant
+    - revoked: boolean
+    - createdAt: Instant
+  }
+
+  enum UserRole {
+    DRIVER
+    PASSENGER
+  }
+
+  UserAccount "1" -- "0..*" RefreshToken : refresh tokens
+  UserAccount ..> UserRole
+}
+
+package "Carpooling" {
+  abstract class User {
+    - id: Long
+    - firstName: String
+    - lastName: String
+    - email: String
+    - phone: String
+  }
+
+  class Driver {
+    - licenseNumber: String
+  }
+
+  class Passenger
+
+  class Vehicle {
+    - id: Long
+    - brand: String
+    - model: String
+    - licensePlate: String
+    - color: String
+    - passengerCapacity: Integer
+  }
+
+  class Trip {
+    - id: Long
+    - departureCity: String
+    - arrivalCity: String
+    - departureDate: LocalDateTime
+    - offeredSeats: Integer
+    - status: TripStatus
+  }
+
+  class StopPoint {
+    - id: Long
+    - city: String
+    - stopOrder: Integer
+    - passingTime: LocalDateTime
+    - priceFromDeparture: BigDecimal
+  }
+
+  class Reservation {
+    - id: Long
+    - boardingPoint: String
+    - dropOffPoint: String
+    - numberOfSeats: Integer
+    - totalAmount: BigDecimal
+    - reservationDate: LocalDateTime
+    - status: ReservationStatus
+  }
+
+  enum TripStatus {
+    PUBLISHED
+    FULL
+    COMPLETED
+    CANCELLED
+  }
+
+  enum ReservationStatus {
+    CONFIRMED
+    CANCELLED
+  }
+
+  User <|-- Driver
+  User <|-- Passenger
+  Driver "1" -- "0..*" Vehicle : owns
+  Driver "1" -- "0..*" Trip : drives
+  Vehicle "1" -- "0..*" Trip : used for
+  Trip "1" *-- "2..*" StopPoint : stop points
+  Trip "1" -- "0..*" Reservation : reservations
+  Passenger "1" -- "0..*" Reservation : books
+  Trip ..> TripStatus
+  Reservation ..> ReservationStatus
+}
+
+UserAccount "0..1" -- "0..1" Driver : driver profile
+UserAccount "0..1" -- "0..1" Passenger : passenger profile
+@enduml

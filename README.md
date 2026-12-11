@@ -188,95 +188,21 @@ utilisée renvoie `409` et une demande invalide renvoie `400`.
 Les anciens `POST /api/drivers` et `POST /api/passengers` sont retirés.
 Les profils installés avant l'inscription ne reçoivent pas automatiquement de compte.
 
-Dans Postman, utilisez la collection **Covoiturage Auth** pour vous inscrire,
-vous connecter, accéder à une route protégée, renouveler les jetons et vérifier
-les réponses 401. Pour rejouer les inscriptions, changez les e-mails et le numéro
-de permis.
+Importez la collection **Covoiturage Auth**, puis renseignez `baseUrl`, `runTag`
+(un suffixe inédit) et `demoPassword` dans l'onglet **Variables** de la
+collection. Envoyez les requêtes dans l'ordre des dossiers et reportez les
+identifiants et jetons indiqués dans chaque description. La collection couvre
+la rotation, la déconnexion et les réponses `401` et `403`. Le dernier dossier
+permet de rejouer une requête avec un jeton expiré.
 
 ---
 
 ## Modèle de Données
 
-```mermaid
-classDiagram
-    class User {
-        <<abstract>>
-        -Long id
-        -String firstName
-        -String lastName
-        -String email
-        -String phone
-    }
+![Diagramme de classes Covoiturage](documents/shema.svg)
 
-    class Driver {
-        -String licenseNumber
-    }
-
-    class Passenger
-
-    class UserAccount {
-        -Long id
-        -String email
-        -String passwordHash
-        -UserRole role
-    }
-
-    class UserRole {
-        <<enumeration>>
-        DRIVER
-        PASSENGER
-    }
-
-    class Vehicle {
-        -Long id
-        -String brand
-        -String model
-        -String licensePlate
-        -String color
-        -Integer passengerCapacity
-    }
-
-    class Trip {
-        -Long id
-        -String departureCity
-        -String arrivalCity
-        -LocalDateTime departureDate
-        -Integer offeredSeats
-        -TripStatus status
-        -List~StopPoint~ stopPoints
-    }
-
-    class StopPoint {
-        -Long id
-        -String city
-        -Integer stopOrder
-        -LocalDateTime passingTime
-        -BigDecimal priceFromDeparture
-    }
-
-    class Reservation {
-        -Long id
-        -String boardingPoint
-        -String dropOffPoint
-        -Integer numberOfSeats
-        -BigDecimal totalAmount
-        -LocalDateTime reservationDate
-        -ReservationStatus status
-    }
-
-    User <|-- Driver
-    User <|-- Passenger
-
-    UserAccount "0..1" -- "0..1" Driver : profile
-    UserAccount "0..1" -- "0..1" Passenger : profile
-
-    Driver "1" -- "0..*" Vehicle : owns
-    Driver "1" -- "0..*" Trip : drives
-    Vehicle "1" -- "0..*" Trip : used_for
-    Trip "1" *-- "2..*" StopPoint : contains
-    Trip "1" -- "0..*" Reservation : has
-    Passenger "1" -- "0..*" Reservation : books
-```
+Source : [`documents/shema.txt`](documents/shema.txt). Pour régénérer l'image :
+`plantuml -tsvg documents/shema.txt`.
 
 > **`User` est une classe `@MappedSuperclass`** : elle ne crée pas de table.
 > Ses attributs sont hérités par `Driver` et `Passenger` (ils ne sont donc pas
@@ -287,6 +213,8 @@ classDiagram
 > e-mail unique, mot de passe haché (`password_hash`), rôle `UserRole.DRIVER` ou
 > `UserRole.PASSENGER`, et lien `@OneToOne` vers le profil correspondant.
 > L’inscription assigne le rôle et le profil ensemble.
+> Un compte peut avoir plusieurs `RefreshToken` ; chaque jeton appartient à un seul
+> compte et seule son empreinte est stockée.
 
 ---
 
@@ -300,7 +228,8 @@ covoiturage/
 ├── pom.xml                  # Dépendances Maven et configuration du build
 ├── documents/               # Documentation et brief fonctionnel
 │   ├── brief-*.pdf
-│   └── shema.txt
+│   ├── shema.txt            # Source PlantUML
+│   └── shema.svg            # Diagramme de classes exporté
 └── src/
     ├── main/
     │   ├── java/com/youcode/covoiturage/
