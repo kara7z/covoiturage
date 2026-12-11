@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
  * TripRequestDTO
  */
 public record TripRequestDTO(
-    @NotNull(message = "Driver id is required") Long driverId,
+    Long driverId,
 
     @NotNull(message = "Vehicle id is required") Long vehicleId,
 

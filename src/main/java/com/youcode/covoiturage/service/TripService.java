@@ -19,6 +19,8 @@ public interface TripService {
 
   TripResponseDTO create(TripRequestDTO requestDTO);
 
+  TripResponseDTO create(Long driverId, TripRequestDTO requestDTO);
+
   TripResponseDTO findById(Long id);
 
   TripDetailResponseDTO findDetail(Long id);

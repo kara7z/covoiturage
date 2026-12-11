@@ -188,12 +188,15 @@ class AuthControllerTest {
   @Test
   void forbiddenBusinessAccessUsesStandardJsonFieldsAndSafeMessage() throws Exception {
     String email = "forbidden-profile@example.com";
-    String profile = mvc.perform(post(DRIVER_SIGNUP).contentType(MediaType.APPLICATION_JSON).content(driver(email)))
+    String ownerEmail = "forbidden-profile-owner@example.com";
+    mvc.perform(post(DRIVER_SIGNUP).contentType(MediaType.APPLICATION_JSON).content(driver(email)))
+        .andExpect(status().isCreated());
+    String profile = mvc.perform(post(DRIVER_SIGNUP).contentType(MediaType.APPLICATION_JSON)
+            .content(driver(ownerEmail)))
         .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
     Number driverId = com.jayway.jsonpath.JsonPath.read(profile, "$.id");
 
     mvc.perform(put("/api/drivers/{id}", driverId.longValue())
-        .param("driverId", "99999")
         .headers(credentials(email))
         .contentType(MediaType.APPLICATION_JSON)
         .content("""

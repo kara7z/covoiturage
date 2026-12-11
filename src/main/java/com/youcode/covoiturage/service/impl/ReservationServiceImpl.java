@@ -4,7 +4,13 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +22,7 @@ import com.youcode.covoiturage.entity.StopPoint;
 import com.youcode.covoiturage.entity.Trip;
 import com.youcode.covoiturage.enums.ReservationStatus;
 import com.youcode.covoiturage.enums.TripStatus;
+import com.youcode.covoiturage.enums.UserRole;
 import com.youcode.covoiturage.exception.BadRequestException;
 import com.youcode.covoiturage.exception.BusinessRuleException;
 import com.youcode.covoiturage.exception.ForbiddenException;
@@ -24,6 +31,8 @@ import com.youcode.covoiturage.mapper.ReservationMapper;
 import com.youcode.covoiturage.repository.PassengerRepository;
 import com.youcode.covoiturage.repository.ReservationRepository;
 import com.youcode.covoiturage.repository.TripRepository;
+import com.youcode.covoiturage.security.ProfileAuthorizationService;
+import com.youcode.covoiturage.security.ProfileAuthorizationService.AuthenticatedProfile;
 import com.youcode.covoiturage.service.ReservationService;
 
 import lombok.RequiredArgsConstructor;
@@ -42,13 +51,22 @@ public class ReservationServiceImpl implements ReservationService {
   private final PassengerRepository passengerRepository;
   private final TripRepository tripRepository;
   private final ReservationMapper reservationMapper;
+  private final ProfileAuthorizationService profileAuthorizationService;
 
   @Override
   @Transactional
   public ReservationResponseDTO create(ReservationRequestDTO requestDTO) {
-    log.info("Creating reservation for passenger id {} on trip id {}", requestDTO.passengerId(),
-        requestDTO.tripId());
-    Passenger passenger = findPassenger(requestDTO.passengerId());
+    return create(requestDTO.passengerId(), requestDTO);
+  }
+
+  @Override
+  @Transactional
+  public ReservationResponseDTO create(Long passengerId, ReservationRequestDTO requestDTO) {
+    if (requestDTO.passengerId() != null && !requestDTO.passengerId().equals(passengerId)) {
+      throw new ForbiddenException("NOT_OWNER", "Passengers can only book seats for themselves");
+    }
+    log.info("Creating reservation for passenger id {} on trip id {}", passengerId, requestDTO.tripId());
+    Passenger passenger = findPassenger(passengerId);
     Trip trip = findTrip(requestDTO.tripId());
 
     validateTripIsPublished(trip);
@@ -96,11 +114,7 @@ public class ReservationServiceImpl implements ReservationService {
           return new ResourceNotFoundException("Reservation not found with id " + id);
         });
 
-    if (!reservation.getPassenger().getId().equals(passengerId)) {
-      log.warn("Passenger {} is not the owner of reservation {}", passengerId, id);
-      throw new ForbiddenException("NOT_OWNER",
-          "Reservation does not belong to passenger " + passengerId);
-    }
+    ensureReservationOwnership(reservation, passengerId);
 
     if (reservation.getStatus() == ReservationStatus.CANCELLED) {
       throw new BusinessRuleException("ALREADY_CANCELLED",
@@ -129,11 +143,53 @@ public class ReservationServiceImpl implements ReservationService {
   }
 
   @Override
+  public ReservationResponseDTO findByIdVisibleTo(Long id, Authentication authentication) {
+    AuthenticatedProfile profile = profileAuthorizationService.resolveProfile(authentication);
+    Reservation reservation = findEntity(id);
+    switch (profile.role()) {
+      case PASSENGER -> ensureReservationOwnership(reservation, profile.id());
+      case DRIVER -> {
+        if (!Objects.equals(reservation.getTrip().getDriver().getId(), profile.id())) {
+          throw new ForbiddenException("NOT_OWNER", "Reservation is not for one of the driver's trips");
+        }
+      }
+    }
+    return reservationMapper.toResponseDTO(reservation);
+  }
+
+  @Override
   public List<ReservationResponseDTO> findAll() {
     log.debug("Fetching all reservations");
     return reservationRepository.findAll().stream()
         .map(reservationMapper::toResponseDTO)
         .toList();
+  }
+
+  @Override
+  public List<ReservationResponseDTO> findAllVisibleTo(Authentication authentication) {
+    AuthenticatedProfile profile = profileAuthorizationService.resolveProfile(authentication);
+    List<Reservation> reservations = switch (profile.role()) {
+      case DRIVER -> reservationRepository.findByTripDriverId(profile.id());
+      case PASSENGER -> reservationRepository.findByPassengerId(profile.id());
+    };
+    return reservations.stream().map(reservationMapper::toResponseDTO).toList();
+  }
+
+  @Override
+  public Page<ReservationResponseDTO> findPassengerHistoryVisibleTo(Long passengerId,
+      Authentication authentication, Pageable pageable) {
+    AuthenticatedProfile profile = profileAuthorizationService.resolveProfile(authentication);
+    Pageable dateSortedPage = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(),
+        Sort.by(Sort.Direction.DESC, "reservationDate"));
+    if (profile.role() == UserRole.DRIVER) {
+      return reservationRepository.findByPassengerIdAndTripDriverId(passengerId, profile.id(), dateSortedPage)
+          .map(reservationMapper::toResponseDTO);
+    }
+    if (!Objects.equals(profile.id(), passengerId)) {
+      throw new ForbiddenException("NOT_OWNER", "Passengers can only view their own reservation history");
+    }
+    return reservationRepository.findByPassengerId(profile.id(), dateSortedPage)
+        .map(reservationMapper::toResponseDTO);
   }
 
   @Override
@@ -187,7 +243,7 @@ public class ReservationServiceImpl implements ReservationService {
 
   private void ensureReservationOwnership(Reservation reservation, Long passengerId) {
     if (reservation.getPassenger() == null
-        || !java.util.Objects.equals(reservation.getPassenger().getId(), passengerId)) {
+        || !Objects.equals(reservation.getPassenger().getId(), passengerId)) {
       throw new ForbiddenException("NOT_OWNER",
           "Reservation does not belong to passenger " + passengerId);
     }

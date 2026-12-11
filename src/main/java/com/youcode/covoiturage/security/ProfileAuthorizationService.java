@@ -21,21 +21,38 @@ public class ProfileAuthorizationService {
   private final UserAccountRepository userAccountRepository;
 
   public void requireDriverOwnsProfile(Authentication authentication, Long driverId) {
-    UserAccount account = findAccount(authentication);
-    if (account.getRole() != UserRole.DRIVER
-        || account.getDriver() == null
-        || !Objects.equals(account.getDriver().getId(), driverId)) {
+    if (!Objects.equals(requireProfileId(authentication, UserRole.DRIVER), driverId)) {
       throw new ForbiddenException("Only the owning driver can access this resource");
     }
   }
 
   public void requirePassengerOwnsProfile(Authentication authentication, Long passengerId) {
-    UserAccount account = findAccount(authentication);
-    if (account.getRole() != UserRole.PASSENGER
-        || account.getPassenger() == null
-        || !Objects.equals(account.getPassenger().getId(), passengerId)) {
+    if (!Objects.equals(requireProfileId(authentication, UserRole.PASSENGER), passengerId)) {
       throw new ForbiddenException("Only the owning passenger can access this resource");
     }
+  }
+
+  public Long requireProfileId(Authentication authentication, UserRole role) {
+    AuthenticatedProfile profile = resolveProfile(authentication);
+    if (profile.role() != role) {
+      throw new ForbiddenException("This resource requires the " + role + " role");
+    }
+    return profile.id();
+  }
+
+  public AuthenticatedProfile resolveProfile(Authentication authentication) {
+    UserAccount account = findAccount(authentication);
+    Long profileId = switch (account.getRole()) {
+      case DRIVER -> account.getDriver() == null ? null : account.getDriver().getId();
+      case PASSENGER -> account.getPassenger() == null ? null : account.getPassenger().getId();
+    };
+    if (profileId == null) {
+      throw new ForbiddenException("Authenticated account has no profile");
+    }
+    return new AuthenticatedProfile(account.getRole(), profileId);
+  }
+
+  public record AuthenticatedProfile(UserRole role, Long id) {
   }
 
   private UserAccount findAccount(Authentication authentication) {

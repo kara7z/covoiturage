@@ -9,10 +9,9 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,6 +24,8 @@ import com.youcode.covoiturage.dto.TripDetailResponseDTO;
 import com.youcode.covoiturage.dto.TripRequestDTO;
 import com.youcode.covoiturage.dto.TripResponseDTO;
 import com.youcode.covoiturage.dto.TripSearchResponseDTO;
+import com.youcode.covoiturage.enums.UserRole;
+import com.youcode.covoiturage.security.ProfileAuthorizationService;
 import com.youcode.covoiturage.service.TripService;
 
 import jakarta.validation.Valid;
@@ -36,23 +37,13 @@ import lombok.RequiredArgsConstructor;
 public class TripController {
 
   private final TripService tripService;
+  private final ProfileAuthorizationService profileAuthorizationService;
 
   @PostMapping
-  public ResponseEntity<TripResponseDTO> create(@Valid @RequestBody TripRequestDTO requestDTO) {
-    return ResponseEntity.status(HttpStatus.CREATED).body(tripService.create(requestDTO));
-  }
-
-  @PutMapping("/{id}")
-  public TripResponseDTO update(@PathVariable Long id,
-      @RequestParam Long driverId,
-      @Valid @RequestBody TripRequestDTO requestDTO) {
-    return tripService.update(id, driverId, requestDTO);
-  }
-
-  @DeleteMapping("/{id}")
-  @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void delete(@PathVariable Long id, @RequestParam Long driverId) {
-    tripService.delete(id, driverId);
+  public ResponseEntity<TripResponseDTO> create(@Valid @RequestBody TripRequestDTO requestDTO,
+      Authentication authentication) {
+    Long driverId = profileAuthorizationService.requireProfileId(authentication, UserRole.DRIVER);
+    return ResponseEntity.status(HttpStatus.CREATED).body(tripService.create(driverId, requestDTO));
   }
 
   @GetMapping("/search")
@@ -72,13 +63,13 @@ public class TripController {
 
   @PatchMapping("/{id}/cancel")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void cancel(@PathVariable Long id, @RequestParam Long driverId) {
-    tripService.cancel(id, driverId);
+  public void cancel(@PathVariable Long id, Authentication authentication) {
+    tripService.cancel(id, profileAuthorizationService.requireProfileId(authentication, UserRole.DRIVER));
   }
 
   @PatchMapping("/{id}/complete")
   @ResponseStatus(HttpStatus.NO_CONTENT)
-  public void complete(@PathVariable Long id, @RequestParam Long driverId) {
-    tripService.complete(id, driverId);
+  public void complete(@PathVariable Long id, Authentication authentication) {
+    tripService.complete(id, profileAuthorizationService.requireProfileId(authentication, UserRole.DRIVER));
   }
 }

@@ -15,7 +15,7 @@ import jakarta.validation.constraints.Size;
  * ReservationRequestDTO
  */
 public record ReservationRequestDTO(
-    @NotNull(message = "Passenger id is required") Long passengerId,
+    Long passengerId,
 
     @NotNull(message = "Trip id is required") Long tripId,
 

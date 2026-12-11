@@ -23,6 +23,7 @@ import com.youcode.covoiturage.dto.PassangerResponseDTO;
 import com.youcode.covoiturage.dto.ReservationResponseDTO;
 import com.youcode.covoiturage.security.ProfileAuthorizationService;
 import com.youcode.covoiturage.service.PassengerService;
+import com.youcode.covoiturage.service.ReservationService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ import lombok.RequiredArgsConstructor;
 public class PassengerController {
 
   private final PassengerService passengerService;
+  private final ReservationService reservationService;
   private final ProfileAuthorizationService profileAuthorizationService;
 
   @GetMapping("/{id}")
@@ -55,8 +57,7 @@ public class PassengerController {
       @PathVariable Long id,
       Authentication authentication,
       @PageableDefault(size = 20, sort = "reservationDate", direction = Sort.Direction.DESC) Pageable pageable) {
-    profileAuthorizationService.requirePassengerOwnsProfile(authentication, id);
-    return passengerService.findReservationHistory(id, id, pageable);
+    return reservationService.findPassengerHistoryVisibleTo(id, authentication, pageable);
   }
 
   @PutMapping("/{id}")
