@@ -198,10 +198,15 @@ utilisée renvoie `409` et une demande invalide renvoie `400`.
 Les anciens `POST /api/drivers` et `POST /api/passengers` sont retirés.
 Les profils installés avant l'inscription ne reçoivent pas automatiquement de compte.
 
-Dans Postman, utilisez la collection **Covoiturage Auth** pour vous inscrire,
-vous connecter, accéder à une route protégée, renouveler les jetons et vérifier
-les réponses 401. Pour rejouer les inscriptions, changez les e-mails et le numéro
-de permis.
+Importez la collection **Covoiturage Auth** pour l'API locale sur
+`http://localhost:8081`. Inscrivez un conducteur et un passager dans **Auth**,
+puis suivez **Vehicles**, **Trips** et **Reservations**.
+Les corps JSON contiennent des exemples prêts à modifier. Copiez les identifiants
+et jetons directement dans l'URL, le corps JSON ou l'onglet **Authorization**
+selon la description de chaque requête. La collection couvre
+la rotation, la déconnexion et les réponses `401` et `403`. Gardez le test du
+jeton expiré dans **Auth** pour la fin. Les vérifications d'accès aux ressources
+d'un autre compte du même rôle sont couvertes par les tests MockMvc.
 
 ---
 
@@ -229,6 +234,15 @@ classDiagram
         -String email
         -String passwordHash
         -UserRole role
+        -boolean enabled
+    }
+
+    class RefreshToken {
+        -Long id
+        -String tokenHash
+        -Instant expiresAt
+        -boolean revoked
+        -Instant createdAt
     }
 
     class UserRole {
@@ -253,7 +267,6 @@ classDiagram
         -LocalDateTime departureDate
         -Integer offeredSeats
         -TripStatus status
-        -List~StopPoint~ stopPoints
     }
 
     class StopPoint {
@@ -274,19 +287,37 @@ classDiagram
         -ReservationStatus status
     }
 
+    class TripStatus {
+        <<enumeration>>
+        PUBLISHED
+        FULL
+        COMPLETED
+        CANCELLED
+    }
+
+    class ReservationStatus {
+        <<enumeration>>
+        CONFIRMED
+        CANCELLED
+    }
+
     User <|-- Driver
     User <|-- Passenger
-
-    UserAccount "0..1" -- "0..1" Driver : profile
-    UserAccount "0..1" -- "0..1" Passenger : profile
-
+    UserAccount "0..1" -- "0..1" Driver : driver profile
+    UserAccount "0..1" -- "0..1" Passenger : passenger profile
+    UserAccount "1" -- "0..*" RefreshToken : refresh tokens
+    UserAccount ..> UserRole
     Driver "1" -- "0..*" Vehicle : owns
     Driver "1" -- "0..*" Trip : drives
-    Vehicle "1" -- "0..*" Trip : used_for
-    Trip "1" *-- "2..*" StopPoint : contains
-    Trip "1" -- "0..*" Reservation : has
+    Vehicle "1" -- "0..*" Trip : used for
+    Trip "1" *-- "2..*" StopPoint : stop points
+    Trip "1" -- "0..*" Reservation : reservations
     Passenger "1" -- "0..*" Reservation : books
+    Trip ..> TripStatus
+    Reservation ..> ReservationStatus
 ```
+
+[Télécharger le diagramme en SVG](documents/shema.svg).
 
 > **`User` est une classe `@MappedSuperclass`** : elle ne crée pas de table.
 > Ses attributs sont hérités par `Driver` et `Passenger` (ils ne sont donc pas
@@ -297,6 +328,8 @@ classDiagram
 > e-mail unique, mot de passe haché (`password_hash`), rôle `UserRole.DRIVER` ou
 > `UserRole.PASSENGER`, et lien `@OneToOne` vers le profil correspondant.
 > L’inscription assigne le rôle et le profil ensemble.
+> Un compte peut avoir plusieurs `RefreshToken` ; chaque jeton appartient à un seul
+> compte et seule son empreinte est stockée.
 
 ---
 
@@ -310,7 +343,8 @@ covoiturage/
 ├── pom.xml                  # Dépendances Maven et configuration du build
 ├── documents/               # Documentation et brief fonctionnel
 │   ├── brief-*.pdf
-│   └── shema.txt
+│   ├── shema.txt            # Modèle de données (texte)
+│   └── shema.svg            # Diagramme de classes exporté
 └── src/
     ├── main/
     │   ├── java/com/youcode/covoiturage/

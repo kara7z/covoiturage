@@ -2,198 +2,280 @@
   "info": {
     "_postman_id": "71e61574-c942-4d76-a6e9-1df4dc53df83",
     "name": "Covoiturage Auth",
-    "description": "JWT login, refresh-token rotation, logout, and protected-route checks. Run in order; registration emails and the driver license number must be unused.",
+    "description": "Start in Auth, then go to Vehicles, Trips, and Reservations. Leave the expiry check in Auth until the end. Paste returned tokens and IDs directly into the Authorization tab, JSON body, or URL as indicated. If the demo accounts already exist, reuse them or change the emails and license numbers in the requests. For 401 and 403, check timestamp, code, type, message and path. Remove pasted tokens before sharing or exporting the collection.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "auth": { "type": "noauth" },
   "item": [
     {
-      "name": "Register driver",
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Driver\",\n  \"email\": \"auth-driver@example.com\",\n  \"phone\": \"0600000091\",\n  \"licenseNumber\": \"DL-AUTH-001\",\n  \"password\": \"example-driver-password\"\n}",
-          "options": { "raw": { "language": "json" } }
-        },
-        "url": "http://localhost:8081/api/auth/register/driver",
-        "description": "Expected: 201 Created."
-      }
-    },
-    {
-      "name": "Register passenger",
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"firstName\": \"Postman\",\n  \"lastName\": \"Passenger\",\n  \"email\": \"auth-passenger@example.com\",\n  \"phone\": \"0610000091\",\n  \"password\": \"example-passenger-password\"\n}",
-          "options": { "raw": { "language": "json" } }
-        },
-        "url": "http://localhost:8081/api/auth/register/passenger",
-        "description": "Expected: 201 Created."
-      }
-    },
-    {
-      "name": "Login - valid credentials",
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"auth-passenger@example.com\",\n  \"password\": \"example-passenger-password\"\n}",
-          "options": { "raw": { "language": "json" } }
-        },
-        "url": "http://localhost:8081/api/auth/login"
-      },
-      "event": [{
-        "listen": "test",
-        "script": {
-          "type": "text/javascript",
-          "exec": [
-            "pm.test('Login succeeds', function () { pm.response.to.have.status(200); });",
-            "const body = pm.response.json();",
-            "pm.collectionVariables.set('accessToken', body.accessToken);",
-            "pm.collectionVariables.set('refreshToken', body.refreshToken);"
-          ]
-        }
-      }]
-    },
-    {
-      "name": "Protected route - valid access token",
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [{ "key": "token", "value": "{{accessToken}}", "type": "string" }]
-        },
-        "method": "GET",
-        "url": "http://localhost:8081/api/passengers"
-      },
-      "description": "Expected: 200 OK."
-    },
-    {
-      "name": "Protected route - no token",
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "GET",
-        "url": "http://localhost:8081/api/passengers"
-      },
-      "description": "Expected: 401 Unauthorized."
-    },
-    {
-      "name": "Protected route - refresh token is not an access token",
-      "request": {
-        "auth": {
-          "type": "bearer",
-          "bearer": [{ "key": "token", "value": "{{refreshToken}}", "type": "string" }]
-        },
-        "method": "GET",
-        "url": "http://localhost:8081/api/passengers"
-      },
-      "description": "Expected: 401 Unauthorized. A refresh token cannot access business routes."
-    },
-    {
-      "name": "Refresh - rotate tokens",
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
-          "options": { "raw": { "language": "json" } }
-        },
-        "url": "http://localhost:8081/api/auth/refresh"
-      },
-      "event": [
+      "name": "Auth",
+      "description": "Register Hamid as the driver and Youssef as the passenger. Log in and check token access, refresh, and logout.",
+      "item": [
         {
-          "listen": "prerequest",
-          "script": {
-            "type": "text/javascript",
-            "exec": ["pm.collectionVariables.set('previousRefreshToken', pm.collectionVariables.get('refreshToken'));"]
+          "name": "Register as driver",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Hamid\",\n  \"lastName\": \"Alaoui\",\n  \"email\": \"hamid.alaoui@example.com\",\n  \"phone\": \"0600000091\",\n  \"licenseNumber\": \"DEMO-DRIVER-01\",\n  \"password\": \"LocalDemoPassword123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/auth/register/driver",
+            "description": "Expected: 201 Created. Note the returned driver ID for the vehicle requests."
           }
         },
         {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test('Refresh succeeds', function () { pm.response.to.have.status(200); });",
-              "const body = pm.response.json();",
-              "pm.collectionVariables.set('accessToken', body.accessToken);",
-              "pm.collectionVariables.set('refreshToken', body.refreshToken);"
-            ]
+          "name": "Register as passenger",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Youssef\",\n  \"lastName\": \"Amrani\",\n  \"email\": \"youssef.amrani@example.com\",\n  \"phone\": \"0610000091\",\n  \"password\": \"LocalDemoPassword123\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/auth/register/passenger",
+            "description": "Expected: 201 Created."
+          }
+        },
+        {
+          "name": "Log in as passenger",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"youssef.amrani@example.com\", \"password\": \"LocalDemoPassword123\" }",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/auth/login",
+            "description": "Expected: 200 OK with tokenType Bearer, accessToken and refreshToken. Keep both tokens for the following requests."
+          }
+        },
+        {
+          "name": "Log in with the wrong password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"youssef.amrani@example.com\", \"password\": \"IncorrectDemoPassword123\" }",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/auth/login",
+            "description": "Expected: 401 Unauthorized."
+          }
+        },
+        {
+          "name": "List passengers with a token",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "http://localhost:8081/api/passengers",
+            "description": "Expected: 200 OK. Paste the passenger's access token into Authorization. After refreshing, repeat with the new access token."
+          }
+        },
+        {
+          "name": "List passengers without a token",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:8081/api/passengers",
+            "description": "Expected: 401 Unauthorized. Inherits No Auth from the collection."
+          }
+        },
+        {
+          "name": "Refresh tokens",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"refreshToken\": \"\" }",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/auth/refresh",
+            "description": "Expected: 200 OK with two new tokens. Paste the login refresh token into the body and keep it to test revocation."
+          }
+        },
+        {
+          "name": "Try a revoked refresh token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"refreshToken\": \"\" }",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/auth/refresh",
+            "description": "Expected: 401 Unauthorized. First try the old token from before the refresh. After logout, repeat with the token used to log out."
+          }
+        },
+        {
+          "name": "Log out",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"refreshToken\": \"\" }",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/auth/logout",
+            "description": "Expected: 204 No Content. Paste the new refresh token into the body, then reuse it in 'Try a revoked refresh token'. The access token remains valid until it expires."
+          }
+        },
+        {
+          "name": "Log in as driver",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"email\": \"hamid.alaoui@example.com\", \"password\": \"LocalDemoPassword123\" }",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/auth/login",
+            "description": "Expected: 200 OK. Use the driver's access token to add a vehicle, publish a trip, and try booking a seat as driver."
+          }
+        },
+        {
+          "name": "Try an expired token",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "http://localhost:8081/api/passengers",
+            "description": "Paste a fresh access token into Authorization. Send once before expiry to confirm 200, then send the same request after the login response's expiresIn (seconds, plus a margin). Expected after expiry: 401 Unauthorized. For a faster demo, start a separate local instance with a shorter ACCESS_TOKEN_EXPIRATION_MS."
           }
         }
       ]
     },
     {
-      "name": "Refresh - reject previously used token",
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"refreshToken\": \"{{previousRefreshToken}}\"\n}",
-          "options": { "raw": { "language": "json" } }
-        },
-        "url": "http://localhost:8081/api/auth/refresh"
-      },
-      "description": "Expected: 401 Unauthorized."
+      "name": "Vehicles",
+      "description": "Add the vehicle the driver will use to publish a trip.",
+      "item": [
+        {
+          "name": "Add a vehicle",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"brand\": \"Demo\", \"model\": \"Car\", \"licensePlate\": \"DEMO-CAR-01\", \"color\": \"Blue\", \"passengerCapacity\": 4, \"driverId\": 0 }",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/drivers/0/vehicles",
+            "description": "Expected: 201 Created. Paste the driver's token into Authorization. Replace 0 in both the URL and body with the driver's ID. If the plate is already used, choose a new one. Note the returned vehicle ID."
+          }
+        }
+      ]
     },
     {
-      "name": "Login - incorrect password",
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"email\": \"auth-passenger@example.com\",\n  \"password\": \"wrong-password\"\n}",
-          "options": { "raw": { "language": "json" } }
+      "name": "Trips",
+      "description": "Publish a trip as driver, then try as passenger. If needed, edit the trip times so departure is in the future and arrival is later.",
+      "item": [
+        {
+          "name": "Publish a trip as driver",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": 0,\n  \"offeredSeats\": 2,\n  \"stopPoints\": [\n    { \"city\": \"Rabat\", \"passingTime\": \"2030-06-15T10:00:00\", \"priceFromDeparture\": 0 },\n    { \"city\": \"Casablanca\", \"passingTime\": \"2030-06-15T11:00:00\", \"priceFromDeparture\": 50 }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/trips",
+            "description": "Expected: 201 Created. Paste the driver's token into Authorization and set vehicleId to the returned vehicle ID. Note the returned trip ID."
+          }
         },
-        "url": "http://localhost:8081/api/auth/login"
-      },
-      "description": "Expected: 401 Unauthorized."
+        {
+          "name": "Try to publish a trip as passenger",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicleId\": 0,\n  \"offeredSeats\": 2,\n  \"stopPoints\": [\n    { \"city\": \"Rabat\", \"passingTime\": \"2030-06-15T10:00:00\", \"priceFromDeparture\": 0 },\n    { \"city\": \"Casablanca\", \"passingTime\": \"2030-06-15T11:00:00\", \"priceFromDeparture\": 50 }\n  ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/trips",
+            "description": "Expected: 403 Forbidden. Use the same body as the driver's successful publish request, but paste the passenger's token into Authorization."
+          }
+        }
+      ]
     },
     {
-      "name": "Logout - revoke current refresh token",
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
-          "options": { "raw": { "language": "json" } }
+      "name": "Reservations",
+      "description": "Book and view a reservation as passenger, and check that a driver cannot book a seat. If a token has expired, log in again from Auth.",
+      "item": [
+        {
+          "name": "Book a seat as passenger",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"tripId\": 0, \"boardingPoint\": \"Rabat\", \"dropOffPoint\": \"Casablanca\", \"numberOfSeats\": 1, \"totalAmount\": 50, \"reservationDate\": \"2030-06-14T12:00:00\", \"status\": \"CONFIRMED\" }",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/reservations",
+            "description": "Expected: 201 Created. Paste the passenger's token into Authorization and set tripId to the returned trip ID. Note the returned reservation ID. The server sets the actual reservation date."
+          }
         },
-        "url": "http://localhost:8081/api/auth/logout"
-      },
-      "description": "Expected: 204 No Content."
-    },
-    {
-      "name": "Refresh - reject logged-out token",
-      "request": {
-        "auth": { "type": "noauth" },
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"refreshToken\": \"{{refreshToken}}\"\n}",
-          "options": { "raw": { "language": "json" } }
+        {
+          "name": "Try to book a seat as driver",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{ \"tripId\": 0, \"boardingPoint\": \"Rabat\", \"dropOffPoint\": \"Casablanca\", \"numberOfSeats\": 1, \"totalAmount\": 50, \"reservationDate\": \"2030-06-14T12:00:00\", \"status\": \"CONFIRMED\" }",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "http://localhost:8081/api/reservations",
+            "description": "Expected: 403 Forbidden. Use the same body as the passenger's successful reservation, but paste the driver's token into Authorization."
+          }
         },
-        "url": "http://localhost:8081/api/auth/refresh"
-      },
-      "description": "Expected: 401 Unauthorized."
+        {
+          "name": "View the reservation as passenger",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "", "type": "string" }]
+            },
+            "method": "GET",
+            "url": "http://localhost:8081/api/reservations/0",
+            "description": "Expected: 200 OK. Replace 0 with the ID returned when the passenger booked the seat, and paste the passenger's token into Authorization."
+          }
+        }
+      ]
     }
-  ],
-  "variable": [
-    { "key": "accessToken", "value": "" },
-    { "key": "refreshToken", "value": "" },
-    { "key": "previousRefreshToken", "value": "" }
   ]
 }

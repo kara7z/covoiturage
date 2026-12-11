@@ -1,16 +1,17 @@
-Driver
+The Mermaid class diagram is in README.md under “Modèle de Données”.
+
+User (abstract)
 - id: Long
-- lastName: String
 - firstName: String
+- lastName: String
 - email: String
 - phone: String
+
+Driver extends User
 - licenseNumber: String
-Passenger
-- id: Long
-- lastName: String
-- firstName: String
-- email: String
-- phone: String
+
+Passenger extends User
+
 Vehicle
 - id: Long
 - brand: String
@@ -19,6 +20,7 @@ Vehicle
 - color: String
 - passengerCapacity: Integer
 - driver: Driver
+
 Trip
 - id: Long
 - driver: Driver
@@ -27,15 +29,17 @@ Trip
 - arrivalCity: String
 - departureDate: LocalDateTime
 - offeredSeats: Integer
-- status: StatutTrajet
+- status: TripStatus
 - stopPoints: List<StopPoint>
+
 StopPoint
 - id: Long
 - trip: Trip
 - city: String
-- order: Integer
+- stopOrder: Integer
 - passingTime: LocalDateTime
 - priceFromDeparture: BigDecimal
+
 Reservation
 - id: Long
 - passenger: Passenger
@@ -45,13 +49,26 @@ Reservation
 - numberOfSeats: Integer
 - totalAmount: BigDecimal
 - reservationDate: LocalDateTime
-- status: StatutReservation
-Enums
-TripStatus (Trip status):
-- PUBLISHED
-- FULL
-- COMPLETED
-- CANCELLED
-ReservationStatus (Reservation status):
-- CONFIRMED
-- CANCELLED
+- status: ReservationStatus
+
+UserAccount
+- id: Long
+- email: String
+- passwordHash: String
+- role: UserRole
+- enabled: boolean
+- driver: Driver (for a driver account)
+- passenger: Passenger (for a passenger account)
+- refreshTokens: List<RefreshToken> (zero or more)
+
+RefreshToken
+- id: Long
+- tokenHash: String
+- userAccount: UserAccount (exactly one)
+- expiresAt: Instant
+- revoked: boolean
+- createdAt: Instant
+
+TripStatus: PUBLISHED, FULL, COMPLETED, CANCELLED
+ReservationStatus: CONFIRMED, CANCELLED
+UserRole: DRIVER, PASSENGER
