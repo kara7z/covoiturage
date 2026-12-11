@@ -25,7 +25,6 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
 
   boolean existsByVehicleId(Long vehicleId);
 
-  // PostgreSQL needs explicit types for optional parameters used in IS NULL checks.
   @Query("""
       select t.id as id,
         d.id as driverId,
