@@ -188,12 +188,15 @@ utilisée renvoie `409` et une demande invalide renvoie `400`.
 Les anciens `POST /api/drivers` et `POST /api/passengers` sont retirés.
 Les profils installés avant l'inscription ne reçoivent pas automatiquement de compte.
 
-Importez la collection **Covoiturage Auth**, puis renseignez `baseUrl`, `runTag`
-(un suffixe inédit) et `demoPassword` dans l'onglet **Variables** de la
-collection. Envoyez les requêtes dans l'ordre des dossiers et reportez les
-identifiants et jetons indiqués dans chaque description. La collection couvre
-la rotation, la déconnexion et les réponses `401` et `403`. Le dernier dossier
-permet de rejouer une requête avec un jeton expiré.
+Importez la collection **Covoiturage Auth** pour l'API locale sur
+`http://localhost:8081`. Inscrivez un conducteur et un passager dans **Auth**,
+puis suivez **Vehicles**, **Trips** et **Reservations**.
+Les corps JSON contiennent des exemples prêts à modifier. Copiez les identifiants
+et jetons directement dans l'URL, le corps JSON ou l'onglet **Authorization**
+selon la description de chaque requête. La collection couvre
+la rotation, la déconnexion et les réponses `401` et `403`. Gardez le test du
+jeton expiré dans **Auth** pour la fin. Les vérifications d'accès aux ressources
+d'un autre compte du même rôle sont couvertes par les tests MockMvc.
 
 ---
 
