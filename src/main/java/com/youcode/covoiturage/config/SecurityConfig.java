@@ -28,7 +28,7 @@ public class SecurityConfig {
 
   @Bean
   FilterRegistrationBean<BearerTokenFilter> bearerFilterRegistration() {
-    var registration = new FilterRegistrationBean<>(bearerTokenFilter);
+    FilterRegistrationBean<BearerTokenFilter> registration = new FilterRegistrationBean<>(bearerTokenFilter);
     registration.setEnabled(false);
     return registration;
   }
@@ -45,7 +45,7 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.PATCH, "/api/trips/*/cancel", "/api/trips/*/complete").hasRole("DRIVER")
             .requestMatchers(HttpMethod.POST, "/api/reservations").hasRole("PASSENGER")
             .requestMatchers(HttpMethod.PATCH, "/api/reservations/*/cancel").hasRole("PASSENGER")
-            .requestMatchers("/api/paiements", "/api/paiements/**").hasRole("PASSENGER")
+            .requestMatchers("/api/payments", "/api/payments/**").hasRole("PASSENGER")
             .requestMatchers(HttpMethod.PUT, "/api/trips/*", "/api/reservations/*").denyAll()
             .requestMatchers(HttpMethod.DELETE, "/api/trips/*", "/api/reservations/*").denyAll()
             .anyRequest().authenticated())

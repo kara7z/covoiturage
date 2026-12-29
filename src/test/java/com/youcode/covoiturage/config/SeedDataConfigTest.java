@@ -8,6 +8,10 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.test.context.SpringBootTest;
 
+import com.youcode.covoiturage.entity.Driver;
+import com.youcode.covoiturage.entity.Passenger;
+import com.youcode.covoiturage.entity.Reservation;
+import com.youcode.covoiturage.entity.Trip;
 import com.youcode.covoiturage.enums.ReservationStatus;
 import com.youcode.covoiturage.repository.DriverRepository;
 import com.youcode.covoiturage.repository.PassengerRepository;
@@ -50,11 +54,11 @@ class SeedDataConfigTest {
     assertThat(stopPointRepository.count()).isGreaterThanOrEqualTo(5);
     assertThat(reservationRepository.count()).isGreaterThanOrEqualTo(5);
 
-    var hamid = driverRepository.findByEmail("hamid@example.com").orElseThrow();
-    var trip = tripRepository.findFirstByDriver_IdAndDepartureCityAndArrivalCity(
+    Driver hamid = driverRepository.findByEmail("hamid@example.com").orElseThrow();
+    Trip trip = tripRepository.findFirstByDriver_IdAndDepartureCityAndArrivalCity(
         hamid.getId(), "Rabat", "Marrakech").orElseThrow();
-    var sara = passengerRepository.findByEmail("sara@example.com").orElseThrow();
-    var reservation = reservationRepository.findFirstByPassengerIdAndTripId(
+    Passenger sara = passengerRepository.findByEmail("sara@example.com").orElseThrow();
+    Reservation reservation = reservationRepository.findFirstByPassengerIdAndTripId(
         sara.getId(), trip.getId()).orElseThrow();
 
     assertThat(reservation.getBoardingPoint()).isEqualTo("Rabat");

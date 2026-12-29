@@ -36,7 +36,8 @@ public class BearerTokenFilter extends OncePerRequestFilter {
         accountRepository.findByEmail(identity.email())
             .filter(account -> account.isEnabled())
             .ifPresentOrElse(account -> {
-              var authentication = new UsernamePasswordAuthenticationToken(account.getEmail(), null,
+              UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                  account.getEmail(), null,
                   List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().name())));
               SecurityContextHolder.getContext().setAuthentication(authentication);
             }, SecurityContextHolder::clearContext);
