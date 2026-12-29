@@ -1,5 +1,6 @@
 package com.youcode.covoiturage.config;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -24,6 +25,13 @@ public class SecurityConfig {
 
   private final BearerTokenFilter bearerTokenFilter;
   private final SecurityErrorResponseWriter errorResponseWriter;
+
+  @Bean
+  FilterRegistrationBean<BearerTokenFilter> bearerFilterRegistration() {
+    var registration = new FilterRegistrationBean<>(bearerTokenFilter);
+    registration.setEnabled(false);
+    return registration;
+  }
 
   @Bean
   SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
