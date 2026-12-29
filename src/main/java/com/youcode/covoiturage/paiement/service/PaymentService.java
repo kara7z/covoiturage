@@ -1,11 +1,15 @@
 package com.youcode.covoiturage.paiement.service;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.youcode.covoiturage.enums.ReservationStatus;
 import com.youcode.covoiturage.exception.BusinessRuleException;
 import com.youcode.covoiturage.exception.ForbiddenException;
+import com.youcode.covoiturage.exception.ResourceNotFoundException;
 import com.youcode.covoiturage.paiement.dto.PaymentRequest;
 import com.youcode.covoiturage.paiement.dto.PaymentResponse;
 import com.youcode.covoiturage.paiement.entity.Payment;
@@ -41,6 +45,21 @@ public class PaymentService {
 
     Payment payment = new Payment(reservationId, passengerId, reservation.totalAmount(), request.mode());
     return mapper.toResponse(payments.save(payment));
+  }
+
+  public PaymentResponse find(Long passengerId, Long id) {
+    Payment payment = payments.findById(id).orElseThrow(() -> paymentNotFound(id));
+    requireOwner(payment.getPassengerId(), passengerId);
+    return mapper.toResponse(payment);
+  }
+
+  public Page<PaymentResponse> findMine(Long passengerId, Pageable pageable) {
+    PageRequest page = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
+    return payments.findByPassengerIdOrderByIdDesc(passengerId, page).map(mapper::toResponse);
+  }
+
+  private ResourceNotFoundException paymentNotFound(Long id) {
+    return new ResourceNotFoundException("Payment not found with id " + id);
   }
 
   private void requireOwner(Long ownerId, Long passengerId) {
