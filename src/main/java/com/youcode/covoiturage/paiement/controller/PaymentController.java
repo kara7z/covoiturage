@@ -47,6 +47,11 @@ public class PaymentController {
     return new PagedModel<>(payments.findMine(passengerId(authentication), pageable));
   }
 
+  @PostMapping("/{id}/remboursement")
+  public PaymentResponse refund(@PathVariable Long id, Authentication authentication) {
+    return payments.refund(passengerId(authentication), id);
+  }
+
   private Long passengerId(Authentication authentication) {
     return profiles.requireProfileId(authentication, UserRole.PASSENGER);
   }

@@ -13,6 +13,7 @@ import com.youcode.covoiturage.exception.ResourceNotFoundException;
 import com.youcode.covoiturage.paiement.dto.PaymentRequest;
 import com.youcode.covoiturage.paiement.dto.PaymentResponse;
 import com.youcode.covoiturage.paiement.entity.Payment;
+import com.youcode.covoiturage.paiement.entity.PaymentStatus;
 import com.youcode.covoiturage.paiement.mapper.PaymentMapper;
 import com.youcode.covoiturage.paiement.repository.PaymentRepository;
 import com.youcode.covoiturage.service.ReservationService;
@@ -56,6 +57,22 @@ public class PaymentService {
   public Page<PaymentResponse> findMine(Long passengerId, Pageable pageable) {
     PageRequest page = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize());
     return payments.findByPassengerIdOrderByIdDesc(passengerId, page).map(mapper::toResponse);
+  }
+
+  @Transactional
+  public PaymentResponse refund(Long passengerId, Long id) {
+    Payment payment = payments.findByIdForUpdate(id).orElseThrow(() -> paymentNotFound(id));
+    requireOwner(payment.getPassengerId(), passengerId);
+    Long reservationId = payment.getReservationId();
+    if (payment.getStatus() != PaymentStatus.PAYE) {
+      throw new BusinessRuleException("PAYMENT_NOT_PAID", "Only paid payments can be refunded", null, reservationId);
+    }
+    if (reservations.findPaymentDetails(reservationId).status() != ReservationStatus.CANCELLED) {
+      throw new BusinessRuleException("RESERVATION_NOT_CANCELLED",
+          "Only cancelled reservations can be refunded", null, reservationId);
+    }
+    payment.refund();
+    return mapper.toResponse(payment);
   }
 
   private ResourceNotFoundException paymentNotFound(Long id) {

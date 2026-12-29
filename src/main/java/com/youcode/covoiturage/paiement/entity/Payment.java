@@ -49,4 +49,8 @@ public class Payment {
     this.mode = mode;
     this.status = PaymentStatus.PAYE;
   }
+
+  public void refund() {
+    this.status = PaymentStatus.REMBOURSE;
+  }
 }
