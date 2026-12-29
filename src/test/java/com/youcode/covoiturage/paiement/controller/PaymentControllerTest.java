@@ -50,7 +50,7 @@ import com.youcode.covoiturage.service.AccessTokenService;
 @EnableSpringDataWebSupport
 class PaymentControllerTest {
 
-  private static final String PATH = "/api/paiements";
+  private static final String PATH = "/api/payments";
   private static final String BODY = "{\"reservationId\":10,\"mode\":\"CARTE\"}";
   private static final PaymentRequest REQUEST = new PaymentRequest(10L, PaymentMode.CARTE);
 
@@ -128,7 +128,7 @@ class PaymentControllerTest {
 
     mvc.perform(get(PATH + "/20").header(HttpHeaders.AUTHORIZATION, "Bearer test-token"))
         .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(20));
-    mvc.perform(get(PATH + "/mes-paiements").param("size", "1")
+    mvc.perform(get(PATH + "/my-payments").param("size", "1")
             .header(HttpHeaders.AUTHORIZATION, "Bearer test-token"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.content[0].id").value(20))
@@ -141,7 +141,7 @@ class PaymentControllerTest {
     authenticate(UserRole.PASSENGER);
     when(payments.refund(1L, 20L)).thenReturn(response(PaymentStatus.REMBOURSE));
 
-    mvc.perform(post(PATH + "/20/remboursement").header(HttpHeaders.AUTHORIZATION, "Bearer test-token"))
+    mvc.perform(post(PATH + "/20/refund").header(HttpHeaders.AUTHORIZATION, "Bearer test-token"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("REMBOURSE"));
   }

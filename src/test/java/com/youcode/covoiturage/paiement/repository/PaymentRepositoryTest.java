@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
 import com.youcode.covoiturage.paiement.entity.Payment;
@@ -53,8 +54,8 @@ class PaymentRepositoryTest {
     Payment newer = insert(12L, 1L);
     insert(13L, 2L);
 
-    var first = payments.findByPassengerIdOrderByIdDesc(1L, PageRequest.of(0, 1));
-    var second = payments.findByPassengerIdOrderByIdDesc(1L, PageRequest.of(1, 1));
+    Page<Payment> first = payments.findByPassengerIdOrderByIdDesc(1L, PageRequest.of(0, 1));
+    Page<Payment> second = payments.findByPassengerIdOrderByIdDesc(1L, PageRequest.of(1, 1));
 
     assertThat(first.getTotalElements()).isEqualTo(2);
     assertThat(first.getContent()).extracting(Payment::getId).containsExactly(newer.getId());
