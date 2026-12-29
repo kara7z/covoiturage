@@ -21,6 +21,7 @@ import com.youcode.covoiturage.exception.BusinessRuleException;
 import com.youcode.covoiturage.exception.ForbiddenException;
 import com.youcode.covoiturage.exception.ResourceNotFoundException;
 import com.youcode.covoiturage.paiement.dto.PaymentRequest;
+import com.youcode.covoiturage.paiement.dto.PaymentResponse;
 import com.youcode.covoiturage.paiement.entity.Payment;
 import com.youcode.covoiturage.paiement.entity.PaymentMode;
 import com.youcode.covoiturage.paiement.entity.PaymentStatus;
@@ -57,7 +58,7 @@ class PaymentServiceTest {
         .thenReturn(new PaymentDetails(PASSENGER, ReservationStatus.CONFIRMED, new BigDecimal("50")));
     when(payments.save(any(Payment.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-    var response = service.pay(PASSENGER, REQUEST);
+    PaymentResponse response = service.pay(PASSENGER, REQUEST);
 
     assertThat(response.reservationId()).isEqualTo(RESERVATION);
     assertThat(response.amount()).isEqualTo(AMOUNT);
