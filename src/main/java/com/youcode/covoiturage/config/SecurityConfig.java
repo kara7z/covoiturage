@@ -1,5 +1,6 @@
 package com.youcode.covoiturage.config;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -26,6 +27,13 @@ public class SecurityConfig {
   private final SecurityErrorResponseWriter errorResponseWriter;
 
   @Bean
+  FilterRegistrationBean<BearerTokenFilter> bearerFilterRegistration() {
+    FilterRegistrationBean<BearerTokenFilter> registration = new FilterRegistrationBean<>(bearerTokenFilter);
+    registration.setEnabled(false);
+    return registration;
+  }
+
+  @Bean
   SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
     return http
         .authorizeHttpRequests(requests -> requests
@@ -37,7 +45,7 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.PATCH, "/api/trips/*/cancel", "/api/trips/*/complete").hasRole("DRIVER")
             .requestMatchers(HttpMethod.POST, "/api/reservations").hasRole("PASSENGER")
             .requestMatchers(HttpMethod.PATCH, "/api/reservations/*/cancel").hasRole("PASSENGER")
-            .requestMatchers("/api/paiements", "/api/paiements/**").hasRole("PASSENGER")
+            .requestMatchers("/api/payments", "/api/payments/**").hasRole("PASSENGER")
             .requestMatchers(HttpMethod.PUT, "/api/trips/*", "/api/reservations/*").denyAll()
             .requestMatchers(HttpMethod.DELETE, "/api/trips/*", "/api/reservations/*").denyAll()
             .anyRequest().authenticated())
