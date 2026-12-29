@@ -1,5 +1,6 @@
 package com.youcode.covoiturage.service;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -8,6 +9,7 @@ import org.springframework.security.core.Authentication;
 
 import com.youcode.covoiturage.dto.ReservationRequestDTO;
 import com.youcode.covoiturage.dto.ReservationResponseDTO;
+import com.youcode.covoiturage.enums.ReservationStatus;
 
 /**
  * ReservationService
@@ -19,6 +21,14 @@ public interface ReservationService {
   ReservationResponseDTO create(Long passengerId, ReservationRequestDTO requestDTO);
 
   ReservationResponseDTO findById(Long id);
+
+  PaymentDetails findPaymentDetails(Long id);
+
+  /** Holds a write lock on the reservation until the caller's transaction ends. */
+  PaymentDetails lockPaymentDetails(Long id);
+
+  record PaymentDetails(Long passengerId, ReservationStatus status, BigDecimal totalAmount) {
+  }
 
   ReservationResponseDTO findByIdVisibleTo(Long id, Authentication authentication);
 

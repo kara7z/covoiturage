@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.youcode.covoiturage.dto.ReservationRequestDTO;
@@ -140,6 +141,23 @@ public class ReservationServiceImpl implements ReservationService {
   public ReservationResponseDTO findById(Long id) {
     log.debug("Fetching reservation with id {}", id);
     return reservationMapper.toResponseDTO(findEntity(id));
+  }
+
+  @Override
+  public PaymentDetails findPaymentDetails(Long id) {
+    return toPaymentDetails(findEntity(id));
+  }
+
+  @Override
+  @Transactional(propagation = Propagation.MANDATORY)
+  public PaymentDetails lockPaymentDetails(Long id) {
+    return toPaymentDetails(reservationRepository.findByIdForUpdate(id)
+        .orElseThrow(() -> new ResourceNotFoundException("Reservation not found with id " + id)));
+  }
+
+  private PaymentDetails toPaymentDetails(Reservation reservation) {
+    return new PaymentDetails(reservation.getPassenger().getId(), reservation.getStatus(),
+        reservation.getTotalAmount());
   }
 
   @Override

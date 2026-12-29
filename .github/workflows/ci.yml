@@ -1,0 +1,50 @@
+name: Build and publish
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Compile, test, and check coverage
+        run: ./mvnw --batch-mode --no-transfer-progress verify
+      - name: Upload JaCoCo report
+        uses: actions/upload-artifact@v6
+        with:
+          name: payment-jacoco
+          path: target/site/jacoco/
+          if-no-files-found: error
+
+  publish:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build and publish to Docker Hub
+        env:
+          DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${DOCKERHUB_IMAGE:?Set the DOCKERHUB_IMAGE repository variable}"
+          : "${DOCKERHUB_USERNAME:?Set the DOCKERHUB_USERNAME repository secret}"
+          : "${DOCKERHUB_TOKEN:?Set the DOCKERHUB_TOKEN repository secret}"
+          docker build --target runtime \
+            --tag "$DOCKERHUB_IMAGE:$GITHUB_SHA" \
+            --tag "$DOCKERHUB_IMAGE:latest" .
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin
+          docker push "$DOCKERHUB_IMAGE:$GITHUB_SHA"
+          docker push "$DOCKERHUB_IMAGE:latest"

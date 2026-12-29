@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 680" role="img" aria-labelledby="title desc">
+  <title id="title">Covoiturage payment class diagram</title>
+  <desc id="desc">PaymentController calls PaymentService. The service uses PaymentRepository,
+    PaymentMapper, and ReservationService. A payment stores a reservation identifier, not a
+    JPA association. ReservationService returns PaymentDetails.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M1 1 L9 5 L1 9" fill="none" stroke="#344563" stroke-width="1.4"/>
+    </marker>
+    <style>
+      text { font: 15px system-ui, sans-serif; fill: #172b4d; }
+      .title { font-size: 23px; font-weight: 700; }
+      .name { font-weight: 700; text-anchor: middle; }
+      .box { fill: #fff; stroke: #344563; }
+      .rule { stroke: #344563; }
+      .depends { fill: none; stroke: #344563; stroke-width: 1.5; stroke-dasharray: 5 4; marker-end: url(#arrow); }
+      .package { fill: #edf5ff; stroke: #4679b9; }
+      .external { fill: #f4f5f7; stroke: #69778d; }
+    </style>
+  </defs>
+  <rect width="920" height="680" fill="#fff"/>
+  <text class="title" x="24" y="35">Covoiturage — simulated payments</text>
+  <rect class="package" x="24" y="55" width="620" height="590" rx="10"/>
+  <text x="40" y="81">package paiement</text>
+  <rect class="external" x="668" y="55" width="228" height="350" rx="10"/>
+  <text x="684" y="81">reservation service API</text>
+
+  <g transform="translate(172 100)">
+    <rect class="box" width="324" height="78"/>
+    <path class="rule" d="M0 32h324"/>
+    <text class="name" x="162" y="22">PaymentController</text>
+    <text x="10" y="53">pay, find, findMine, refund</text>
+    <text x="10" y="71">PaymentRequest → PaymentResponse</text>
+  </g>
+  <g transform="translate(172 220)">
+    <rect class="box" width="324" height="78"/>
+    <path class="rule" d="M0 32h324"/>
+    <text class="name" x="162" y="22">PaymentService</text>
+    <text x="10" y="54">pay, find, findMine, refund</text>
+  </g>
+  <g transform="translate(41 342)">
+    <rect class="box" width="248" height="73"/>
+    <path class="rule" d="M0 32h248"/>
+    <text class="name" x="124" y="22">«interface» PaymentMapper</text>
+    <text x="10" y="55">toResponse(Payment)</text>
+  </g>
+  <g transform="translate(338 342)">
+    <rect class="box" width="282" height="73"/>
+    <path class="rule" d="M0 32h282"/>
+    <text class="name" x="141" y="22">«interface» PaymentRepository</text>
+    <text x="10" y="55">JPA repository for Payment</text>
+  </g>
+  <g transform="translate(164 470)">
+    <rect class="box" width="340" height="150"/>
+    <path class="rule" d="M0 32h340 M0 123h340"/>
+    <text class="name" x="170" y="22">Payment</text>
+    <text x="10" y="52">id, reservationId, passengerId: Long</text>
+    <text x="10" y="74">amount: BigDecimal (two decimal places)</text>
+    <text x="10" y="96">mode: CARTE | ESPECES</text>
+    <text x="10" y="116">status: PAYE | REMBOURSE</text>
+    <text x="10" y="143">refund()</text>
+  </g>
+  <g transform="translate(680 220)">
+    <rect class="box" width="204" height="78"/>
+    <path class="rule" d="M0 32h204"/>
+    <text class="name" x="102" y="22">ReservationService</text>
+    <text x="10" y="53">findPaymentDetails(id)</text>
+    <text x="10" y="71">lockPaymentDetails(id)</text>
+  </g>
+  <g transform="translate(680 335)">
+    <rect class="box" width="204" height="55"/>
+    <path class="rule" d="M0 28h204"/>
+    <text class="name" x="102" y="20">«record» PaymentDetails</text>
+    <text x="10" y="47">passengerId, status, totalAmount</text>
+  </g>
+
+  <path class="depends" d="M334 178v42"/>
+  <path class="depends" d="M250 298v22h-85v22"/>
+  <path class="depends" d="M420 298v22h59v22"/>
+  <path class="depends" d="M496 258h184"/>
+  <path class="depends" d="M782 298v37"/>
+  <path class="depends" d="M479 415v30h-72v25"/>
+  <path class="depends" d="M165 415v30h72v25"/>
+  <text x="680" y="446">Cross-module reference:</text>
+  <text x="680" y="470">reservationId only</text>
+</svg>

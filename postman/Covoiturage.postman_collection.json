@@ -1,11 +1,12 @@
 {
   "info": {
     "_postman_id": "71e61574-c942-4d76-a6e9-1df4dc53df83",
-    "name": "Covoiturage Auth",
-    "description": "Start in Auth, then go to Vehicles, Trips, and Reservations. Leave the expiry check in Auth until the end. Paste returned tokens and IDs directly into the Authorization tab, JSON body, or URL as indicated. If the demo accounts already exist, reuse them or change the emails and license numbers in the requests. For 401 and 403, check timestamp, code, type, message and path. Remove pasted tokens before sharing or exporting the collection.",
+    "name": "Covoiturage API",
+    "description": "For Brief 3, run the Payment validation folder. For the original manual API checks, start in Auth, then go to Vehicles, Trips, and Reservations. Leave the expiry check in Auth until the end. Paste returned tokens and IDs directly into the Authorization tab, JSON body, or URL as indicated. If the demo accounts already exist, reuse them or change the emails and license numbers in the requests. For 401 and 403, check timestamp, code, type, message and path. Remove pasted tokens before sharing or exporting the collection.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": { "type": "noauth" },
+  "variable": [{"key": "paymentBaseUrl", "value": "http://localhost:8081"}],
   "item": [
     {
       "name": "Auth",
@@ -274,6 +275,1018 @@
             "url": "http://localhost:8081/api/reservations/0",
             "description": "Expected: 200 OK. Replace 0 with the ID returned when the passenger booked the seat, and paste the passenger's token into Authorization."
           }
+        }
+      ]
+    },
+    {
+      "name": "Brief 3 — Payment validation",
+      "description": "Run this folder in order against a local instance with the Collection Runner. It creates disposable accounts and a trip, then verifies scenarios 1–10. Scenario 10 runs before cancellation because it needs a confirmed reservation. Override paymentBaseUrl for a different local port.",
+      "item": [
+        {
+          "name": "Setup: register Hamid",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/auth/register/driver",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Hamid\",\n  \"lastName\": \"Demo\",\n  \"email\": \"{{hamidEmail}}\",\n  \"phone\": \"0600000000\",\n  \"password\": \"{{paymentPassword}}\",\n  \"licenseNumber\": \"DEMO-{{paymentRun}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const run = Date.now().toString(36);",
+                  "for (const actor of [\"hamid\", \"salma\", \"imane\", \"karim\"]) {",
+                  "  pm.collectionVariables.set(actor + \"Email\", actor + \"+\" + run + \"@payment.example\");",
+                  "  pm.collectionVariables.unset(actor + \"Token\");",
+                  "}",
+                  "pm.collectionVariables.set(\"paymentRun\", run);",
+                  "pm.collectionVariables.set(\"paymentPassword\", \"Demo-\" + pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "const pad = n => String(n).padStart(2, \"0\");",
+                  "const localDate = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`",
+                  "  + `T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;",
+                  "const now = Date.now();",
+                  "pm.collectionVariables.set(\"bookedAt\", localDate(new Date(now)));",
+                  "[0, 1, 3, 6].forEach((h, i) => pm.collectionVariables.set(\"stop\" + i,",
+                  "  localDate(new Date(now + (96 + h) * 3600000))));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"hamidDriverId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: log in as Hamid",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{hamidEmail}}\",\n  \"password\": \"{{paymentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"hamidToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: register Salma",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/auth/register/passenger",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Salma\",\n  \"lastName\": \"Demo\",\n  \"email\": \"{{salmaEmail}}\",\n  \"phone\": \"0600000000\",\n  \"password\": \"{{paymentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: log in as Salma",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{salmaEmail}}\",\n  \"password\": \"{{paymentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"salmaToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: register Imane",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/auth/register/passenger",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Imane\",\n  \"lastName\": \"Demo\",\n  \"email\": \"{{imaneEmail}}\",\n  \"phone\": \"0600000000\",\n  \"password\": \"{{paymentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: log in as Imane",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{imaneEmail}}\",\n  \"password\": \"{{paymentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"imaneToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: register Karim",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/auth/register/passenger",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Karim\",\n  \"lastName\": \"Demo\",\n  \"email\": \"{{karimEmail}}\",\n  \"phone\": \"0600000000\",\n  \"password\": \"{{paymentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: log in as Karim",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{karimEmail}}\",\n  \"password\": \"{{paymentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"karimToken\", pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: create Hamid's vehicle",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/drivers/{{hamidDriverId}}/vehicles",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{hamidToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"driverId\":{{hamidDriverId}},\"brand\":\"Demo\",\"model\":\"Car\",\"licensePlate\":\"PAY-{{paymentRun}}\",\"color\":\"Blue\",\"passengerCapacity\":4}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"paymentVehicleId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: publish the demo trip",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/trips",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{hamidToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"vehicleId\":{{paymentVehicleId}},\"offeredSeats\":4,\"stopPoints\":[{\"city\": \"Casablanca\", \"passingTime\": \"{{stop0}}\", \"priceFromDeparture\": 0}, {\"city\": \"Settat\", \"passingTime\": \"{{stop1}}\", \"priceFromDeparture\": 70}, {\"city\": \"Marrakech\", \"passingTime\": \"{{stop2}}\", \"priceFromDeparture\": 120}, {\"city\": \"Agadir\", \"passingTime\": \"{{stop3}}\", \"priceFromDeparture\": 280}]}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"paymentTripId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: reserve for Salma",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/reservations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{salmaToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tripId\":{{paymentTripId}},\"boardingPoint\":\"Settat\",\"dropOffPoint\":\"Marrakech\",\"numberOfSeats\":1,\"totalAmount\":50,\"reservationDate\":\"{{bookedAt}}\",\"status\":\"CONFIRMED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"salmaReservationId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Setup: reserve for Karim",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/reservations",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{karimToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"tripId\":{{paymentTripId}},\"boardingPoint\":\"Marrakech\",\"dropOffPoint\":\"Agadir\",\"numberOfSeats\":1,\"totalAmount\":160,\"reservationDate\":\"{{bookedAt}}\",\"status\":\"CONFIRMED\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"karimReservationId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01 · Salma pays 50 DH for Settat–Marrakech",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/payments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{salmaToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reservationId\":{{salmaReservationId}},\"mode\":\"CARTE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Payment state and amount\", () => { const p = pm.response.json(); pm.expect(p.status).to.eql(\"PAYE\"); pm.expect(p.amount).to.eql(50); });",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"salmaPaymentId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 · Salma cannot pay the same reservation twice",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/payments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{salmaToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reservationId\":{{salmaReservationId}},\"mode\":\"CARTE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Expected error\", () => pm.expect(pm.response.json().title).to.eql(\"RESERVATION_ALREADY_PAID\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 · Imane cannot pay Salma's reservation",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/payments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{imaneToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reservationId\":{{salmaReservationId}},\"mode\":\"CARTE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Expected error\", () => pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 · Unknown reservation",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/payments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{salmaToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reservationId\": 900000000000,\n  \"mode\": \"CARTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Expected error\", () => pm.expect(pm.response.json().title).to.eql(\"RESOURCE_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06 · Hamid cannot pay as a driver",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/payments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{hamidToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reservationId\":{{salmaReservationId}},\"mode\":\"CARTE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "pm.test(\"Expected error\", () => pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 · Missing reservationId",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/payments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{salmaToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"CARTE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Expected error\", () => pm.expect(pm.response.json().title).to.eql(\"VALIDATION_ERROR\"));",
+                  "pm.test(\"reservationId field error\", () => pm.expect(pm.response.json().errors).to.have.property(\"reservationId\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 · Missing JWT",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/payments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reservationId\":{{salmaReservationId}},\"mode\":\"CARTE\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Expected error\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09a · Karim pays 160 DH",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/payments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{karimToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reservationId\":{{karimReservationId}},\"mode\":\"ESPECES\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Payment state and amount\", () => { const p = pm.response.json(); pm.expect(p.status).to.eql(\"PAYE\"); pm.expect(p.amount).to.eql(160); });",
+                  "if (pm.response.code < 300) pm.collectionVariables.set(\"karimPaymentId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 · Refund before cancellation is rejected",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/payments/{{karimPaymentId}}/refund",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{karimToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Expected error\", () => pm.expect(pm.response.json().title).to.eql(\"RESERVATION_NOT_CANCELLED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09b · Karim cancels the reservation",
+          "request": {
+            "method": "PATCH",
+            "url": "{{paymentBaseUrl}}/api/reservations/{{karimReservationId}}/cancel",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{karimToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 · Karim cannot pay a cancelled reservation",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/payments",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{karimToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reservationId\":{{karimReservationId}},\"mode\":\"ESPECES\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "pm.test(\"Expected error\", () => pm.expect(pm.response.json().title).to.eql(\"RESERVATION_NOT_CONFIRMED\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09c · Karim gets his 160 DH refund",
+          "request": {
+            "method": "POST",
+            "url": "{{paymentBaseUrl}}/api/payments/{{karimPaymentId}}/refund",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{karimToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Payment state and amount\", () => { const p = pm.response.json(); pm.expect(p.status).to.eql(\"REMBOURSE\"); pm.expect(p.amount).to.eql(160); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read back the refunded payment",
+          "request": {
+            "method": "GET",
+            "url": "{{paymentBaseUrl}}/api/payments/{{karimPaymentId}}",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{karimToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Payment state and amount\", () => { const p = pm.response.json(); pm.expect(p.status).to.eql(\"REMBOURSE\"); pm.expect(p.amount).to.eql(160); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List only Salma's payments",
+          "request": {
+            "method": "GET",
+            "url": "{{paymentBaseUrl}}/api/payments/my-payments?page=0&size=1",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{salmaToken}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"One payment and one page entry\", () => {",
+                  "  const data = pm.response.json();",
+                  "  pm.expect(data.page.totalElements).to.eql(1);",
+                  "  pm.expect(String(data.content[0].id)).to.eql(String(pm.collectionVariables.get(\"salmaPaymentId\")));",
+                  "});",
+                  "for (const actor of [\"hamid\", \"salma\", \"imane\", \"karim\"]) pm.collectionVariables.unset(actor + \"Token\");",
+                  "pm.collectionVariables.unset(\"paymentPassword\");"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
