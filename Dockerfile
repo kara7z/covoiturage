@@ -8,14 +8,14 @@ COPY src ./src
 
 # ---- Build stage:
 FROM dev AS build
-RUN --mount=type=cache,target=/root/.m2 \
-    mvn -B clean package -DskipTests
+RUN mvn -B -ntp clean package -DskipTests
 
 # ---- Runtime stage ----
 FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
 
-RUN addgroup -S spring && adduser -S spring -G spring
+RUN addgroup -S spring && adduser -S spring -G spring \
+    && mkdir -p /var/log/covo && chown spring:spring /var/log/covo
 USER spring:spring
 
 COPY --from=build --chown=spring:spring /build/target/*.jar app.jar

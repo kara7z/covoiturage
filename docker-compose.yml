@@ -2,14 +2,16 @@ services:
   db:
     image: postgres:18
     restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-covoiturage}
+      POSTGRES_USER: ${POSTGRES_USER:-covoiturage}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     ports:
-      - "${POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pg_data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-covoiturage} -d ${POSTGRES_DB:-covoiturage}"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -20,33 +22,33 @@ services:
   app:
     build:
       context: .
-      target: dev
+      target: runtime
     restart: unless-stopped
-    working_dir: /build
-    entrypoint: ["mvn", "-B", "-ntp", "spring-boot:run"]
-    command: []
     depends_on:
       db:
         condition: service_healthy
-    env_file:
-      - .env
     environment:
       DB_HOST: db
       DB_PORT: "5432"
       DB_NAME: ${POSTGRES_DB:-covoiturage}
       DB_USER: ${POSTGRES_USER:-covoiturage}
-      DB_PASSWORD: ${POSTGRES_PASSWORD:-covoiturage}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      APP_PORT: "8080"
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
+      ACCESS_TOKEN_EXPIRATION_MS: ${ACCESS_TOKEN_EXPIRATION_MS:-900000}
+      REFRESH_TOKEN_EXPIRATION_MS: ${REFRESH_TOKEN_EXPIRATION_MS:-604800000}
+      TZ: ${TZ:-Africa/Casablanca}
       LOGGING_FILE_NAME: /var/log/covo/app.log
     volumes:
-      - ./src:/build/src:ro
-      - m2:/root/.m2
-      - app_logs:/var/log/covo
+      - runtime_logs:/var/log/covo
     ports:
-      - "8081:8080"
+      - "${APP_HOST_PORT:-8081}:8080"
     networks:
       - app-network
 
   elasticsearch:
+    profiles: ["observability"]
     image: docker.elastic.co/elasticsearch/elasticsearch:${ELASTIC_STACK_VERSION:-8.19.0}
     restart: unless-stopped
     environment:
@@ -67,6 +69,7 @@ services:
       - app-network
 
   kibana:
+    profiles: ["observability"]
     image: docker.elastic.co/kibana/kibana:${ELASTIC_STACK_VERSION:-8.19.0}
     restart: unless-stopped
     environment:
@@ -87,6 +90,7 @@ services:
       - app-network
 
   filebeat:
+    profiles: ["observability"]
     image: docker.elastic.co/beats/filebeat:${ELASTIC_STACK_VERSION:-8.19.0}
     restart: unless-stopped
     user: root
@@ -98,15 +102,14 @@ services:
         condition: service_started
     volumes:
       - ./docker/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
-      - app_logs:/var/log/covo:ro
+      - runtime_logs:/var/log/covo:ro
       - filebeat_data:/usr/share/filebeat/data
     networks:
       - app-network
 
 volumes:
   pg_data:
-  m2:
-  app_logs:
+  runtime_logs:
   elasticsearch_data:
   filebeat_data:
 

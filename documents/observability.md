@@ -5,8 +5,8 @@
 From the repository root:
 
 ```sh
-docker compose up -d --build
-docker compose ps
+docker compose --profile observability up -d --build
+docker compose --profile observability ps
 ```
 
 Open Kibana at [http://localhost:5601](http://localhost:5601). Filebeat reads the
