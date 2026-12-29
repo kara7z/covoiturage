@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -17,6 +18,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import lombok.RequiredArgsConstructor;
 
 @Configuration(proxyBeanMethods = false)
+@EnableMethodSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
 
@@ -35,6 +37,7 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.PATCH, "/api/trips/*/cancel", "/api/trips/*/complete").hasRole("DRIVER")
             .requestMatchers(HttpMethod.POST, "/api/reservations").hasRole("PASSENGER")
             .requestMatchers(HttpMethod.PATCH, "/api/reservations/*/cancel").hasRole("PASSENGER")
+            .requestMatchers("/api/paiements", "/api/paiements/**").hasRole("PASSENGER")
             .requestMatchers(HttpMethod.PUT, "/api/trips/*", "/api/reservations/*").denyAll()
             .requestMatchers(HttpMethod.DELETE, "/api/trips/*", "/api/reservations/*").denyAll()
             .anyRequest().authenticated())

@@ -1,0 +1,51 @@
+package com.youcode.covoiturage.paiement.service;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.youcode.covoiturage.enums.ReservationStatus;
+import com.youcode.covoiturage.exception.BusinessRuleException;
+import com.youcode.covoiturage.exception.ForbiddenException;
+import com.youcode.covoiturage.paiement.dto.PaymentRequest;
+import com.youcode.covoiturage.paiement.dto.PaymentResponse;
+import com.youcode.covoiturage.paiement.entity.Payment;
+import com.youcode.covoiturage.paiement.mapper.PaymentMapper;
+import com.youcode.covoiturage.paiement.repository.PaymentRepository;
+import com.youcode.covoiturage.service.ReservationService;
+import com.youcode.covoiturage.service.ReservationService.PaymentDetails;
+
+import lombok.RequiredArgsConstructor;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class PaymentService {
+
+  private final ReservationService reservations;
+  private final PaymentRepository payments;
+  private final PaymentMapper mapper;
+
+  @Transactional
+  public PaymentResponse pay(Long passengerId, PaymentRequest request) {
+    Long reservationId = request.reservationId();
+    PaymentDetails reservation = reservations.lockPaymentDetails(reservationId);
+    requireOwner(reservation.passengerId(), passengerId);
+    if (reservation.status() != ReservationStatus.CONFIRMED) {
+      throw new BusinessRuleException("RESERVATION_NOT_CONFIRMED",
+          "Only confirmed reservations can be paid", null, reservationId);
+    }
+    if (payments.existsByReservationId(reservationId)) {
+      throw new BusinessRuleException("RESERVATION_ALREADY_PAID",
+          "The reservation already has a payment", null, reservationId);
+    }
+
+    Payment payment = new Payment(reservationId, passengerId, reservation.totalAmount(), request.mode());
+    return mapper.toResponse(payments.save(payment));
+  }
+
+  private void requireOwner(Long ownerId, Long passengerId) {
+    if (!ownerId.equals(passengerId)) {
+      throw new ForbiddenException("NOT_OWNER", "Only the owning passenger can access this resource");
+    }
+  }
+}
