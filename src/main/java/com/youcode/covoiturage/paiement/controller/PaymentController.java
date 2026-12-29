@@ -23,7 +23,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/paiements")
+@RequestMapping("/api/payments")
 @PreAuthorize("hasRole('PASSENGER')")
 @RequiredArgsConstructor
 public class PaymentController {
@@ -42,12 +42,12 @@ public class PaymentController {
     return payments.find(passengerId(authentication), id);
   }
 
-  @GetMapping("/mes-paiements")
+  @GetMapping("/my-payments")
   public PagedModel<PaymentResponse> findMine(Pageable pageable, Authentication authentication) {
     return new PagedModel<>(payments.findMine(passengerId(authentication), pageable));
   }
 
-  @PostMapping("/{id}/remboursement")
+  @PostMapping("/{id}/refund")
   public PaymentResponse refund(@PathVariable Long id, Authentication authentication) {
     return payments.refund(passengerId(authentication), id);
   }

@@ -219,10 +219,10 @@ All four endpoints require a passenger Bearer token. Payments use the reservatio
 
 | Method | Endpoint | Behavior |
 |---|---|---|
-| `POST` | `/api/paiements` | Submit `{"reservationId": 42, "mode": "CARTE"}` (or `ESPECES`). The owner of a confirmed reservation receives `201` and a `PAYE` payment. |
-| `GET` | `/api/paiements/{id}` | Retrieve one payment as its owner. |
-| `GET` | `/api/paiements/mes-paiements?page=0&size=20` | List your payments, newest first. Returns `content` and `page` metadata. |
-| `POST` | `/api/paiements/{id}/remboursement` | After cancellation, refund a `PAYE` payment and return `200` with `REMBOURSE`. |
+| `POST` | `/api/payments` | Submit `{"reservationId": 42, "mode": "CARTE"}` (or `ESPECES`). The owner of a confirmed reservation receives `201` and a `PAYE` payment. |
+| `GET` | `/api/payments/{id}` | Retrieve one payment as its owner. |
+| `GET` | `/api/payments/my-payments?page=0&size=20` | List your payments, newest first. Returns `content` and `page` metadata. |
+| `POST` | `/api/payments/{id}/refund` | After cancellation, refund a `PAYE` payment and return `200` with `REMBOURSE`. |
 
 Errors use the existing API format: `400` for invalid input, `401` for a missing or invalid token, `403` for role or ownership restrictions, `404` for a missing reservation/payment, and `409` for a duplicate payment or a state that does not allow the action.
 

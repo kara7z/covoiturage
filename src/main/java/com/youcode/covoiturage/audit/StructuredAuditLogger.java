@@ -4,6 +4,7 @@ import java.time.Instant;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.spi.LoggingEventBuilder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -34,7 +35,7 @@ public class StructuredAuditLogger {
 
   public void infoForUser(String event, String endpoint, int httpStatus, UserAccount account,
       Long tripId, Long reservationId) {
-    var eventBuilder = log.atInfo();
+    LoggingEventBuilder eventBuilder = log.atInfo();
     eventBuilder
         .addKeyValue("timestamp", Instant.now().toString())
         .addKeyValue("event.action", event)
@@ -91,7 +92,7 @@ public class StructuredAuditLogger {
           .orElse(null);
     }
 
-    var eventBuilder = warning ? log.atWarn() : log.atInfo();
+    LoggingEventBuilder eventBuilder = warning ? log.atWarn() : log.atInfo();
     eventBuilder
         .addKeyValue("timestamp", Instant.now().toString())
         .addKeyValue("event.action", event)

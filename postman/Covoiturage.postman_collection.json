@@ -753,7 +753,7 @@
           "name": "01 · Salma pays 50 DH for Settat–Marrakech",
           "request": {
             "method": "POST",
-            "url": "{{paymentBaseUrl}}/api/paiements",
+            "url": "{{paymentBaseUrl}}/api/payments",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -798,7 +798,7 @@
           "name": "02 · Salma cannot pay the same reservation twice",
           "request": {
             "method": "POST",
-            "url": "{{paymentBaseUrl}}/api/paiements",
+            "url": "{{paymentBaseUrl}}/api/payments",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -842,7 +842,7 @@
           "name": "03 · Imane cannot pay Salma's reservation",
           "request": {
             "method": "POST",
-            "url": "{{paymentBaseUrl}}/api/paiements",
+            "url": "{{paymentBaseUrl}}/api/payments",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -886,7 +886,7 @@
           "name": "05 · Unknown reservation",
           "request": {
             "method": "POST",
-            "url": "{{paymentBaseUrl}}/api/paiements",
+            "url": "{{paymentBaseUrl}}/api/payments",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -930,7 +930,7 @@
           "name": "06 · Hamid cannot pay as a driver",
           "request": {
             "method": "POST",
-            "url": "{{paymentBaseUrl}}/api/paiements",
+            "url": "{{paymentBaseUrl}}/api/payments",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -974,7 +974,7 @@
           "name": "07 · Missing reservationId",
           "request": {
             "method": "POST",
-            "url": "{{paymentBaseUrl}}/api/paiements",
+            "url": "{{paymentBaseUrl}}/api/payments",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1019,7 +1019,7 @@
           "name": "08 · Missing JWT",
           "request": {
             "method": "POST",
-            "url": "{{paymentBaseUrl}}/api/paiements",
+            "url": "{{paymentBaseUrl}}/api/payments",
             "header": [
               {
                 "key": "Content-Type",
@@ -1053,7 +1053,7 @@
           "name": "09a · Karim pays 160 DH",
           "request": {
             "method": "POST",
-            "url": "{{paymentBaseUrl}}/api/paiements",
+            "url": "{{paymentBaseUrl}}/api/payments",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1098,7 +1098,7 @@
           "name": "10 · Refund before cancellation is rejected",
           "request": {
             "method": "POST",
-            "url": "{{paymentBaseUrl}}/api/paiements/{{karimPaymentId}}/remboursement",
+            "url": "{{paymentBaseUrl}}/api/payments/{{karimPaymentId}}/refund",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1155,7 +1155,7 @@
           "name": "04 · Karim cannot pay a cancelled reservation",
           "request": {
             "method": "POST",
-            "url": "{{paymentBaseUrl}}/api/paiements",
+            "url": "{{paymentBaseUrl}}/api/payments",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1199,7 +1199,7 @@
           "name": "09c · Karim gets his 160 DH refund",
           "request": {
             "method": "POST",
-            "url": "{{paymentBaseUrl}}/api/paiements/{{karimPaymentId}}/remboursement",
+            "url": "{{paymentBaseUrl}}/api/payments/{{karimPaymentId}}/refund",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1228,7 +1228,7 @@
           "name": "Read back the refunded payment",
           "request": {
             "method": "GET",
-            "url": "{{paymentBaseUrl}}/api/paiements/{{karimPaymentId}}",
+            "url": "{{paymentBaseUrl}}/api/payments/{{karimPaymentId}}",
             "auth": {
               "type": "bearer",
               "bearer": [
@@ -1257,7 +1257,7 @@
           "name": "List only Salma's payments",
           "request": {
             "method": "GET",
-            "url": "{{paymentBaseUrl}}/api/paiements/mes-paiements?page=0&size=1",
+            "url": "{{paymentBaseUrl}}/api/payments/my-payments?page=0&size=1",
             "auth": {
               "type": "bearer",
               "bearer": [

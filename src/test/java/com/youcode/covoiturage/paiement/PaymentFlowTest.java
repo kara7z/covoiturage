@@ -10,7 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
@@ -32,7 +34,7 @@ import com.jayway.jsonpath.JsonPath;
 @AutoConfigureMockMvc
 class PaymentFlowTest {
 
-  private static final String PAYMENTS = "/api/paiements";
+  private static final String PAYMENTS = "/api/payments";
   private static final String RESERVATIONS = "/api/reservations";
   private static final String PASSWORD = "payment-flow-test-password";
 
@@ -53,35 +55,35 @@ class PaymentFlowTest {
     mvc.perform(payment(hamid, salmaReservation, "CARTE")).andExpect(status().isForbidden());
     mvc.perform(payment(salma, 9999L, "CARTE")).andExpect(status().isNotFound());
 
-    try (var threads = Executors.newFixedThreadPool(2)) {
+    try (ExecutorService threads = Executors.newFixedThreadPool(2)) {
       CountDownLatch ready = new CountDownLatch(2);
-      var first = threads.submit(() -> concurrentPayment(ready, salma, salmaReservation));
-      var second = threads.submit(() -> concurrentPayment(ready, salma, salmaReservation));
+      Future<Integer> first = threads.submit(() -> concurrentPayment(ready, salma, salmaReservation));
+      Future<Integer> second = threads.submit(() -> concurrentPayment(ready, salma, salmaReservation));
       assertThat(new int[] {first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS)})
           .containsExactlyInAnyOrder(201, 409);
     }
-    long salmaPayment = number(mvc.perform(get(PAYMENTS + "/mes-paiements").headers(salma.headers()))
+    long salmaPayment = number(mvc.perform(get(PAYMENTS + "/my-payments").headers(salma.headers()))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.page.totalElements").value(1))
         .andExpect(jsonPath("$.content[0].amount").value(50.0))
         .andExpect(jsonPath("$.content[0].status").value("PAYE")), "$.content[0].id");
     mvc.perform(get(PAYMENTS + "/{id}", salmaPayment).headers(imane.headers())).andExpect(status().isForbidden());
-    mvc.perform(get(PAYMENTS + "/mes-paiements").headers(imane.headers()))
+    mvc.perform(get(PAYMENTS + "/my-payments").headers(imane.headers()))
         .andExpect(status().isOk()).andExpect(jsonPath("$.page.totalElements").value(0));
 
     long karimPayment = number(mvc.perform(payment(karim, karimReservation, "ESPECES"))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.amount").value(160.0))
         .andExpect(jsonPath("$.status").value("PAYE")), "$.id");
-    mvc.perform(post(PAYMENTS + "/{id}/remboursement", karimPayment).headers(karim.headers()))
+    mvc.perform(post(PAYMENTS + "/{id}/refund", karimPayment).headers(karim.headers()))
         .andExpect(status().isConflict());
     mvc.perform(patch(RESERVATIONS + "/{id}/cancel", karimReservation).headers(karim.headers()))
         .andExpect(status().isNoContent());
     mvc.perform(payment(karim, karimReservation, "ESPECES"))
         .andExpect(status().isConflict()).andExpect(jsonPath("$.title").value("RESERVATION_NOT_CONFIRMED"));
-    mvc.perform(post(PAYMENTS + "/{id}/remboursement", karimPayment).headers(karim.headers()))
+    mvc.perform(post(PAYMENTS + "/{id}/refund", karimPayment).headers(karim.headers()))
         .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REMBOURSE"));
-    mvc.perform(post(PAYMENTS + "/{id}/remboursement", karimPayment).headers(karim.headers()))
+    mvc.perform(post(PAYMENTS + "/{id}/refund", karimPayment).headers(karim.headers()))
         .andExpect(status().isConflict());
     mvc.perform(get(PAYMENTS + "/{id}", karimPayment).headers(karim.headers()))
         .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REMBOURSE"));
