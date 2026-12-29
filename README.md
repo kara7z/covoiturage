@@ -1,5 +1,7 @@
 # Plateforme de Covoiturage
 
+[![Build and publish](https://github.com/kara7z/covoiturage/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kara7z/covoiturage/actions/workflows/ci.yml)
+
 Une application backend robuste développée avec **Spring Boot 4 / Java 21** pour la gestion de covoiturage (trajets, conducteurs, passagers, réservations et véhicules).
 
 ---
@@ -69,15 +71,18 @@ Variables d'environnement disponibles :
 |---|---|---|
 | `POSTGRES_DB` | Nom de la base PostgreSQL | `covoiturage` |
 | `POSTGRES_USER` | Utilisateur de la base de données | `covoiturage` |
-| `POSTGRES_PASSWORD` | Mot de passe de la base | `covoiturage` |
-| `POSTGRES_PORT` | Port PostgreSQL (hôte) | `5432` |
-| `DB_HOST` | Hôte de la base de données | `covoiturage-db` (docker) ou `localhost` |
+| `POSTGRES_PASSWORD` | Mot de passe PostgreSQL pour Docker Compose | Obligatoire |
+| `POSTGRES_PORT` | Port PostgreSQL (hôte) | `5433` |
+| `DB_HOST` | Hôte de la base de données | `db` (Docker) ou `localhost` |
 | `DB_PORT` | Port de connexion à la base | `5432` |
 | `DB_NAME` | Nom de la base de données | `covoiturage` |
 | `DB_USER` | Utilisateur de connexion Spring | `covoiturage` |
-| `DB_PASSWORD` | Mot de passe de connexion Spring | `covoiturage` |
-| `APP_PORT` | Port interne Spring Boot | `8080` (exposé sur `8081` sur l'hôte) |
-| `SPRING_PROFILES_ACTIVE` | Profil Spring actif | `dev` |
+| `DB_PASSWORD` | Mot de passe de connexion Spring | Défini par `POSTGRES_PASSWORD` dans Compose |
+| `APP_HOST_PORT` | Port HTTP exposé sur l’hôte par Docker Compose | `8081` |
+| `APP_PORT` | Port Spring Boot en lancement local (Compose utilise `8080` en interne) | `8080` |
+| `JWT_SECRET` | Secret de signature JWT ; fournissez au moins 32 octets aléatoires | Obligatoire |
+| `ACCESS_TOKEN_EXPIRATION_MS` / `REFRESH_TOKEN_EXPIRATION_MS` | Durée de vie des jetons en millisecondes | `900000` / `604800000` |
+| `SPRING_PROFILES_ACTIVE` | Profil Spring ; `dev` charge les données de démonstration existantes | Aucun |
 | `TZ` | Fuseau horaire de l'application | `Africa/Casablanca` |
 
 ---
@@ -86,39 +91,35 @@ Variables d'environnement disponibles :
 
 ### Avec Docker & Docker Compose (Recommandé)
 
-1. **Construire et lancer les conteneurs (Base de données + Application)** :
-   ```bash
-   docker compose up -d --build
-   ```
-   L'application tourne en mode développement : le conteneur `app` utilise
-   l'étape `dev` du `Dockerfile` (Maven + JDK), monte `./src` et exécute
-   `mvn spring-boot:run`. Aucune compilation sur la machine hôte n'est
-   nécessaire, et **Spring Boot DevTools est actif** (redémarrage automatique
-   dès que les classes sont recompilées).
+1. **Préparer `.env`** : copiez `.env.example`, puis remplacez les valeurs d’exemple du mot de passe PostgreSQL et du secret JWT. Ne commitez pas `.env`.
 
-2. **Vérifier l'état des conteneurs** :
+2. **Construire et lancer les conteneurs (PostgreSQL + application)** :
+   ```bash
+   docker compose up -d
+   ```
+   L’application utilise l’image `runtime` du `Dockerfile` et attend que PostgreSQL soit prêt.
+
+3. **Vérifier l'état des conteneurs** :
    ```bash
    docker compose ps
    ```
 
-3. **Accéder aux services** :
+4. **Accéder aux services** :
    - **API Backend** : [http://localhost:8081](http://localhost:8081)
-   - **PostgreSQL** : `localhost:5432` par défaut (identifiants définis dans `.env`)
-   - **Elasticsearch** : [http://localhost:9200](http://localhost:9200)
-   - **Kibana** : [http://localhost:5601](http://localhost:5601)
+   - **PostgreSQL** : `localhost:5433` par défaut (identifiants définis dans `.env`)
 
-4. **Après une modification du code Java** — recompiler et redémarrer :
+5. **Après une modification du code Java**, reconstruire le service :
    ```bash
-   docker compose restart app
-   ```
-   Ou déclencher uniquement la recompilation (DevTools redémarre seul) :
-   ```bash
-   docker compose exec app mvn -q compile
+   docker compose up -d --build app
    ```
 
-5. **Consulter les logs** :
+6. **Consulter les logs** :
    ```bash
    docker compose logs -f app
+   ```
+   Pour activer Filebeat, Elasticsearch et Kibana :
+   ```bash
+   docker compose --profile observability up -d
    ```
    Les logs fichier sont structures en JSON; Filebeat les envoie dans
    Elasticsearch sous `covoiturage-app-*`. Kibana est disponible sur
@@ -129,17 +130,17 @@ Variables d'environnement disponibles :
    [documents/observability.md](documents/observability.md); les objets Kibana
    peuvent etre importes depuis `documents/covoiturage-observability.ndjson`.
 
-6. **Arrêter les conteneurs** :
+7. **Arrêter les conteneurs** :
    ```bash
-   docker compose down
+   docker compose --profile observability down
    ```
 
-7. **Repartir d'une base vierge** (supprime aussi le volume PostgreSQL) :
+8. **Repartir d'une base vierge** (supprime aussi le volume PostgreSQL) :
    ```bash
    docker compose down -v
    ```
 
-8. **Image de production** (jar + JRE, sans DevTools) :
+9. **Image de production** (jar + JRE, sans DevTools) :
    ```bash
    docker build --target runtime -t covoiturage:prod .
    ```
@@ -155,6 +156,8 @@ Variables d'environnement disponibles :
 
 2. **Lancer l'application Spring Boot** :
    ```bash
+   export DB_PORT=5433
+   # Export DB_PASSWORD and JWT_SECRET using the values configured in .env.
    ./mvnw spring-boot:run
    ```
 
@@ -209,6 +212,29 @@ jeton expiré dans **Auth** pour la fin. Les vérifications d'accès aux ressour
 d'un autre compte du même rôle sont couvertes par les tests MockMvc.
 
 ---
+
+## Simulated payments
+
+All four endpoints require a passenger Bearer token. Payments use the reservation’s stored amount in DH, with two decimal places. There is no real payment provider and the API does not accept card details.
+
+| Method | Endpoint | Behavior |
+|---|---|---|
+| `POST` | `/api/paiements` | Submit `{"reservationId": 42, "mode": "CARTE"}` (or `ESPECES`). The owner of a confirmed reservation receives `201` and a `PAYE` payment. |
+| `GET` | `/api/paiements/{id}` | Retrieve one payment as its owner. |
+| `GET` | `/api/paiements/mes-paiements?page=0&size=20` | List your payments, newest first. Returns `content` and `page` metadata. |
+| `POST` | `/api/paiements/{id}/remboursement` | After cancellation, refund a `PAYE` payment and return `200` with `REMBOURSE`. |
+
+Errors use the existing API format: `400` for invalid input, `401` for a missing or invalid token, `403` for role or ownership restrictions, `404` for a missing reservation/payment, and `409` for a duplicate payment or a state that does not allow the action.
+
+To run the ten validation scenarios, import the [Postman collection](postman/Covoiturage.postman_collection.json) and run **Brief 3 — Payment validation** in the Collection Runner. It registers disposable accounts, creates the trip and reservations, and checks the responses in order. Set `paymentBaseUrl` if the API runs on a different port. The payment classes are shown in the [UML diagram](documents/payment-class-diagram.svg).
+
+## Continuous integration and Docker Hub
+
+Run `./mvnw verify` locally. It runs the unit, MVC, repository, and integration tests and generates the payment coverage report at `target/site/jacoco/index.html`. The build requires at least 81% JaCoCo instruction coverage for the payment package.
+
+The [GitHub source repository](https://github.com/kara7z/covoiturage) runs the [GitHub Actions workflow](https://github.com/kara7z/covoiturage/actions/workflows/ci.yml) on pushes and pull requests and provides the report as the `payment-jacoco` artifact. After verification succeeds on a push to `main`, it builds the Docker image and pushes two tags: `latest` and the full commit SHA.
+
+Set the repository variable `DOCKERHUB_IMAGE` to the image name (`<namespace>/<repository>`) and the GitHub Actions secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`. Use a Docker Hub access token with write permission, not the account password. Once the first publish succeeds, the image is at `https://hub.docker.com/r/<namespace>/<repository>/tags`.
 
 ## Modèle de Données
 
@@ -337,7 +363,7 @@ classDiagram
 
 ```text
 covoiturage/
-├── compose.yml              # Configuration Docker Compose (App + PostgreSQL)
+├── docker-compose.yml       # Configuration Docker Compose (App + PostgreSQL)
 ├── Dockerfile               # Image Docker pour le déploiement du conteneur Spring Boot
 ├── .env.example             # Modèle des variables d'environnement
 ├── pom.xml                  # Dépendances Maven et configuration du build
