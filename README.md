@@ -120,22 +120,10 @@ Variables d'environnement disponibles :
    ```bash
    docker compose logs -f app
    ```
-   Pour activer Filebeat, Elasticsearch et Kibana :
-   ```bash
-   docker compose --profile observability up -d
-   ```
-   Les logs fichier sont structures en JSON; Filebeat les envoie dans
-   Elasticsearch sous `covoiturage-app-*`. Kibana est disponible sur
-   `http://localhost:5601`; les evenements d'audit exposent notamment
-   `event.action`, `environment`, `userId`, `userRole`, `endpoint`,
-   `httpStatus`, `tripId` et `reservationId`.
-   Les recherches Kibana et les scenarios de verification sont documentes dans
-   [documents/observability.md](documents/observability.md); les objets Kibana
-   peuvent etre importes depuis `documents/covoiturage-observability.ndjson`.
 
 7. **Arrêter les conteneurs** :
    ```bash
-   docker compose --profile observability down
+   docker compose down
    ```
 
 8. **Repartir d'une base vierge** (supprime aussi le volume PostgreSQL) :
