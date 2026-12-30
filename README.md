@@ -79,6 +79,7 @@ Variables d'environnement disponibles :
 | `DB_USER` | Utilisateur de connexion Spring | `covoiturage` |
 | `DB_PASSWORD` | Mot de passe de connexion Spring | Défini par `POSTGRES_PASSWORD` dans Compose |
 | `APP_HOST_PORT` | Port HTTP exposé sur l’hôte par Docker Compose | `8081` |
+| `FRONTEND_PORT` | Port HTTP du frontend Angular sur l’hôte | `4200` |
 | `APP_PORT` | Port Spring Boot en lancement local (Compose utilise `8080` en interne) | `8080` |
 | `JWT_SECRET` | Secret de signature JWT ; fournissez au moins 32 octets aléatoires | Obligatoire |
 | `ACCESS_TOKEN_EXPIRATION_MS` / `REFRESH_TOKEN_EXPIRATION_MS` | Durée de vie des jetons en millisecondes | `900000` / `604800000` |
@@ -93,11 +94,11 @@ Variables d'environnement disponibles :
 
 1. **Préparer `.env`** : copiez `.env.example`, puis remplacez les valeurs d’exemple du mot de passe PostgreSQL et du secret JWT. Ne commitez pas `.env`.
 
-2. **Construire et lancer les conteneurs (PostgreSQL + application)** :
+2. **Construire et lancer les conteneurs (PostgreSQL + API Spring Boot + frontend Angular)** :
    ```bash
-   docker compose up -d
+   docker compose up -d --build
    ```
-   L’application utilise l’image `runtime` du `Dockerfile` et attend que PostgreSQL soit prêt.
+   L’API attend que PostgreSQL soit prêt. Nginx sert le frontend Angular et transmet les requêtes `/api/` à Spring Boot.
 
 3. **Vérifier l'état des conteneurs** :
    ```bash
@@ -105,12 +106,14 @@ Variables d'environnement disponibles :
    ```
 
 4. **Accéder aux services** :
+   - **Frontend Angular** : [http://localhost:4200](http://localhost:4200)
    - **API Backend** : [http://localhost:8081](http://localhost:8081)
    - **PostgreSQL** : `localhost:5433` par défaut (identifiants définis dans `.env`)
 
-5. **Après une modification du code Java**, reconstruire le service :
+5. **Reconstruire après une modification du code** :
    ```bash
-   docker compose up -d --build app
+   docker compose up -d --build app       # Java
+   docker compose up -d --build frontend  # Angular
    ```
 
 6. **Consulter les logs** :

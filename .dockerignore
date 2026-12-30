@@ -1,6 +1,7 @@
 build/
 out/
 target/
+frontend/
 
 .git/
 .gitignore
