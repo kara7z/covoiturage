@@ -20,6 +20,16 @@ run `npm start -- --port 4201` instead.
 The list loads the [public trip API](../README.md#public-trip-list) and shows an
 empty state when the database has no trips.
 
+## Project structure
+
+- `src/app/core/models/`: one file per trip, stop, driver, and vehicle model.
+- `src/app/core/services/`: `TripService` handles HTTP and trip-list state.
+- `src/app/features/trips/`: trip components and the trip status pipe. Trip filters
+  and trip details belong here as they are implemented.
+- `src/app/shared/components/`: reusable UI, starting with the application header.
+- `src/environments/environment.ts`: the frontend uses a relative `/api` base URL
+  in both local development and Docker.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:

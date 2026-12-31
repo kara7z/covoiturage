@@ -2,9 +2,10 @@ import { HttpClient } from '@angular/common/http';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { map } from 'rxjs';
-import { Trajet } from './trip.models';
+import { environment } from '../../../environments/environment';
+import type { Trip } from '../models/trip.model';
 
-interface TripResponse extends Omit<Trajet, 'driver' | 'vehicle'> {
+interface TripResponse extends Omit<Trip, 'driver' | 'vehicle'> {
   driverName: string;
   vehicleBrand: string;
   vehicleModel: string;
@@ -12,7 +13,7 @@ interface TripResponse extends Omit<Trajet, 'driver' | 'vehicle'> {
 
 type TripListState =
   | { status: 'idle' | 'loading' }
-  | { status: 'success'; trips: readonly Trajet[] }
+  | { status: 'success'; trips: readonly Trip[] }
   | { status: 'error'; message: string };
 
 @Injectable({ providedIn: 'root' })
@@ -38,10 +39,10 @@ export class TripService {
 
     this.state.set({ status: 'loading' });
     this.http
-      .get<TripResponse[]>('/api/trajets')
+      .get<TripResponse[]>(`${environment.apiBaseUrl}/trajets`)
       .pipe(
         map((response) =>
-          response.map(({ driverName, vehicleBrand, vehicleModel, ...trip }): Trajet => ({
+          response.map(({ driverName, vehicleBrand, vehicleModel, ...trip }): Trip => ({
             ...trip,
             driver: { name: driverName },
             vehicle: { brand: vehicleBrand, model: vehicleModel },

@@ -5,7 +5,7 @@
       {{ ride.departureDate | date: 'EEE, MMM d, y' }} · {{ ride.departureDate | date: 'HH:mm' }}
     </time>
     <span class="status" [ngClass]="ride.status.toLowerCase()">
-      {{ ride.status | tripStatusLabel }}
+      {{ ride.status | tripStatus }}
     </span>
   </div>
 

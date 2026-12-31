@@ -1,6 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { TripCard } from './trip-card';
-import { TripService } from './trip.service';
+import { TripService } from '../../../../core/services/trip.service';
+import { TripCard } from '../trip-card/trip-card';
 
 @Component({
   selector: 'app-trip-list',

@@ -1,5 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { TripStatus } from './trip.models';
+import type { TripStatus } from '../../../core/models/trip.model';
 
 const statusLabels: Record<TripStatus, string> = {
   PUBLISHED: 'Available',
@@ -8,8 +8,8 @@ const statusLabels: Record<TripStatus, string> = {
   CANCELLED: 'Cancelled',
 };
 
-@Pipe({ name: 'tripStatusLabel' })
-export class TripStatusLabel implements PipeTransform {
+@Pipe({ name: 'tripStatus' })
+export class TripStatusPipe implements PipeTransform {
   transform(status: TripStatus): string {
     return statusLabels[status];
   }
