@@ -1,0 +1,24 @@
+<section class="trips" aria-labelledby="trip-list-title">
+  <header class="intro">
+    <p class="eyebrow">Shared rides</p>
+    <h1 id="trip-list-title">Find a ride</h1>
+    <p>Explore trips, compare fares, and check how many seats are left.</p>
+  </header>
+
+  @if (tripService.loading()) {
+    <p class="notice" role="status">Loading trips…</p>
+  } @else if (tripService.error(); as error) {
+    <div class="notice notice-error">
+      <p role="alert">{{ error }}</p>
+      <button type="button" (click)="tripService.load()">Try again</button>
+    </div>
+  } @else if (tripService.trips().length > 0) {
+    <ul class="trip-grid" role="list">
+      @for (trip of tripService.trips(); track trip.id) {
+        <li><app-trip-card [trip]="trip" /></li>
+      }
+    </ul>
+  } @else {
+    <p class="notice" role="status">No trips are listed yet.</p>
+  }
+</section>

@@ -4,13 +4,21 @@ This project was generated using [Angular CLI](https://github.com/angular/angula
 
 ## Development server
 
-To start a local development server, run:
+Start the Spring Boot API on `http://localhost:8081` by following the
+[project setup](../README.md#démarrage-rapide). Then, from `frontend/`, run:
 
 ```bash
-ng serve
+npm ci
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Open `http://localhost:4200/`. `ng serve` forwards `/api` requests to Spring
+Boot using `proxy.conf.json`. If the API uses a different port, update that
+file and restart Angular. If the Docker frontend is already using port 4200,
+run `npm start -- --port 4201` instead.
+
+The list loads the [public trip API](../README.md#public-trip-list) and shows an
+empty state when the database has no trips.
 
 ## Code scaffolding
 

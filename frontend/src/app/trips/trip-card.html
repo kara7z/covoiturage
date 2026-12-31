@@ -1,0 +1,27 @@
+@let ride = trip();
+<article class="trip-card">
+  <div class="card-top">
+    <time [attr.datetime]="ride.departureDate">
+      {{ ride.departureDate | date: 'EEE, MMM d, y' }} · {{ ride.departureDate | date: 'HH:mm' }}
+    </time>
+    <span class="status" [ngClass]="ride.status.toLowerCase()">
+      {{ ride.status | tripStatusLabel }}
+    </span>
+  </div>
+
+  <h2 class="route">
+    {{ ride.departureCity }} <span class="route-arrow" aria-label="to">→</span>
+    {{ ride.arrivalCity }}
+  </h2>
+
+  <dl class="trip-facts">
+    <div>
+      <dt>Fare per seat</dt>
+      <dd class="fare">{{ ride.price | number: '1.2-2' }} DH</dd>
+    </div>
+    <div>
+      <dt>Seats left</dt>
+      <dd>{{ ride.remainingSeats }}</dd>
+    </div>
+  </dl>
+</article>
