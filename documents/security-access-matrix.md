@@ -33,6 +33,7 @@ the application.
 | `PUT /api/passengers/{id}` | Denied | Own profile only | Passenger edits own profile |
 | `DELETE /api/passengers/{id}` | Denied | Denied | Deletion is outside the brief |
 | `/api/drivers/{driverId}/vehicles/**` | Own vehicles only | Denied | Driver may manage only vehicles belonging to their own profile; passengers have no vehicle access, including reads |
+| `GET /api/trajets` | Public | Public | Trips with public driver and vehicle display fields, ordered stops, fares and availability |
 | `GET /api/trips/search`, `GET /api/trips/{id}` | Read | Read | Authenticated trip search/detail |
 | `POST /api/trips` | Allow | Denied (403) | Drivers publish trips for themselves |
 | `PATCH /api/trips/{id}/complete` | Own trip only | Denied | Driver completes their own trip |

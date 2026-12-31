@@ -48,6 +48,20 @@ public interface ReservationRepository extends JpaRepository<Reservation, Long> 
     return sumConfirmedSeatsByTripId(tripId, ReservationStatus.CONFIRMED);
   }
 
+  interface TripSeatCount {
+    Long getTripId();
+
+    Long getSeatCount();
+  }
+
+  @Query("""
+      select r.trip.id as tripId, sum(r.numberOfSeats) as seatCount
+      from Reservation r
+      where r.status = :status
+      group by r.trip.id
+      """)
+  List<TripSeatCount> sumSeatsGroupedByTrip(@Param("status") ReservationStatus status);
+
   @Query("""
       select count(r) > 0 from Reservation r
       where r.passenger.id = :passengerId

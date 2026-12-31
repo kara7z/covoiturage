@@ -6,15 +6,19 @@ import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.youcode.covoiturage.dto.PublicTripResponseDTO;
 import com.youcode.covoiturage.dto.TripDetailResponseDTO;
 import com.youcode.covoiturage.dto.TripRequestDTO;
 import com.youcode.covoiturage.dto.TripResponseDTO;
@@ -34,6 +38,7 @@ import com.youcode.covoiturage.exception.ResourceNotFoundException;
 import com.youcode.covoiturage.mapper.TripMapper;
 import com.youcode.covoiturage.repository.DriverRepository;
 import com.youcode.covoiturage.repository.ReservationRepository;
+import com.youcode.covoiturage.repository.ReservationRepository.TripSeatCount;
 import com.youcode.covoiturage.repository.TripRepository;
 import com.youcode.covoiturage.repository.VehicleRepository;
 import com.youcode.covoiturage.service.TripService;
@@ -129,6 +134,30 @@ public class TripServiceImpl implements TripService {
     log.debug("Fetching all trips");
     return tripRepository.findAll().stream()
         .map(tripMapper::toResponseDTO)
+        .toList();
+  }
+
+  @Override
+  @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+  public List<PublicTripResponseDTO> findAllPublic() {
+    List<Trip> trips = tripRepository.findAllWithDetails();
+    if (trips.isEmpty()) {
+      return List.of();
+    }
+
+    Map<Long, Long> confirmedSeatsByTrip = reservationRepository.sumSeatsGroupedByTrip(ReservationStatus.CONFIRMED)
+        .stream()
+        .collect(Collectors.toMap(TripSeatCount::getTripId, TripSeatCount::getSeatCount));
+
+    return trips.stream()
+        .map(trip -> {
+          List<StopPoint> stops = trip.getStopPoints();
+          BigDecimal price = stops.getLast().getPriceFromDeparture()
+              .subtract(stops.getFirst().getPriceFromDeparture());
+          long confirmedSeats = confirmedSeatsByTrip.getOrDefault(trip.getId(), 0L);
+          long remainingSeats = Math.max(trip.getOfferedSeats() - confirmedSeats, 0);
+          return tripMapper.toPublicResponseDTO(trip, price, remainingSeats);
+        })
         .toList();
   }
 

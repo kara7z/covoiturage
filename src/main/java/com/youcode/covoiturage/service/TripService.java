@@ -7,6 +7,7 @@ import java.util.List;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import com.youcode.covoiturage.dto.PublicTripResponseDTO;
 import com.youcode.covoiturage.dto.TripDetailResponseDTO;
 import com.youcode.covoiturage.dto.TripRequestDTO;
 import com.youcode.covoiturage.dto.TripResponseDTO;
@@ -26,6 +27,8 @@ public interface TripService {
   TripDetailResponseDTO findDetail(Long id);
 
   List<TripResponseDTO> findAll();
+
+  List<PublicTripResponseDTO> findAllPublic();
 
   Page<TripSearchResponseDTO> search(String departureCity, String arrivalCity,
       LocalDate date, BigDecimal maxPrice, Pageable pageable);

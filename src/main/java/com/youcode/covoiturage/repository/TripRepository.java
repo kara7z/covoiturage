@@ -2,6 +2,7 @@ package com.youcode.covoiturage.repository;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -85,4 +86,13 @@ public interface TripRepository extends JpaRepository<Trip, Long> {
       where t.id = :id
       """)
   Optional<Trip> findDetailById(@Param("id") Long id);
+
+  @Query("""
+      select t from Trip t
+      join fetch t.driver
+      join fetch t.vehicle
+      left join fetch t.stopPoints
+      order by t.departureDate, t.id
+      """)
+  List<Trip> findAllWithDetails();
 }

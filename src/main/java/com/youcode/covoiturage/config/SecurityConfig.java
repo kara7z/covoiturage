@@ -40,6 +40,7 @@ public class SecurityConfig {
             .requestMatchers(HttpMethod.POST, "/api/auth/register/driver", "/api/auth/register/passenger",
                 "/api/auth/login", "/api/auth/refresh", "/api/auth/logout")
             .permitAll()
+            .requestMatchers(HttpMethod.GET, "/api/trajets").permitAll()
             .requestMatchers("/api/drivers/*/vehicles", "/api/drivers/*/vehicles/**").hasRole("DRIVER")
             .requestMatchers(HttpMethod.POST, "/api/trips").hasRole("DRIVER")
             .requestMatchers(HttpMethod.PATCH, "/api/trips/*/cancel", "/api/trips/*/complete").hasRole("DRIVER")

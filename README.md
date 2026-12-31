@@ -15,6 +15,7 @@ Une application backend robuste développée avec **Spring Boot 4 / Java 21** po
 - [Démarrage Rapide](#démarrage-rapide)
   - [Avec Docker & Docker Compose (Recommandé)](#avec-docker--docker-compose-recommandé)
   - [En Local (Maven)](#en-local-maven)
+  - [Public trip list](#public-trip-list)
 - [Modèle de Données](#modèle-de-données)
 - [Structure du Projet](#structure-du-projet)
 
@@ -201,6 +202,22 @@ selon la description de chaque requête. La collection couvre
 la rotation, la déconnexion et les réponses `401` et `403`. Gardez le test du
 jeton expiré dans **Auth** pour la fin. Les vérifications d'accès aux ressources
 d'un autre compte du même rôle sont couvertes par les tests MockMvc.
+
+### Public trip list
+
+`GET /api/trajets` requires no bearer token. It returns HTTP `200` and an array
+of persisted trips ordered by departure date and ID (`[]` when there are none).
+
+| JSON fields | Meaning |
+|---|---|
+| `id`, `departureCity`, `arrivalCity`, `departureDate` | Trip ID, endpoints, and local departure date and time (ISO 8601, no offset) |
+| `price`, `remainingSeats`, `status` | Full-route fare per seat in DH, offered seats minus confirmed seats (minimum zero), and the backend status (`PUBLISHED`, `FULL`, `COMPLETED`, or `CANCELLED`) |
+| `driverName`, `vehicleBrand`, `vehicleModel` | Display fields for the trip detail screen |
+| `stopPoints` | Stops in ascending `stopOrder`, with `id`, `tripId`, `city`, local `passingTime`, and cumulative `priceFromDeparture` in DH |
+
+The frontend can render the detail screen from the selected list item and calculate
+the segment fare as `(drop-off priceFromDeparture - pickup priceFromDeparture) × seats`.
+The existing `/api/trips/search` and `/api/trips/{id}` routes still require authentication.
 
 ---
 

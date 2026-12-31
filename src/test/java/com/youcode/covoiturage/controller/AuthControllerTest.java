@@ -168,7 +168,10 @@ class AuthControllerTest {
       "GET, /api/passengers",
       "GET, /api/passengers/1/reservations",
       "GET, /api/trips/search",
+      "GET, /api/trips/1",
       "POST, /api/trips",
+      "POST, /api/trajets",
+      "GET, /api/trajets/1",
       "GET, /api/reservations/1",
       "POST, /api/reservations",
       "GET, /api/auth/login",
@@ -176,6 +179,14 @@ class AuthControllerTest {
   })
   void routesOutsideThePublicAllowlistRequireAuthentication(String method, String path) throws Exception {
     mvc.perform(request(HttpMethod.valueOf(method), path)).andExpect(unauthorized(path));
+  }
+
+  @Test
+  void publicTripListReturnsAnEmptyArrayWhenNoTripsExist() throws Exception {
+    mvc.perform(get("/api/trajets"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$").isArray())
+        .andExpect(jsonPath("$").isEmpty());
   }
 
   @Test

@@ -152,6 +152,41 @@ class ProfileAuthorizationTest {
   }
 
   @Test
+  void publicTripListIncludesOrderedStopsAndAvailabilityForPersistedTrips() throws Exception {
+    long tripId = publishTrip(driver, createVehicle(driver));
+    long fullTripId = publishTrip(otherDriver, createVehicle(otherDriver));
+    long cancelledReservationId = bookTrip(passenger, tripId);
+    mvc.perform(patch("/api/reservations/{id}/cancel", cancelledReservationId).headers(credentials(passenger)))
+        .andExpect(status().isNoContent());
+    bookTrip(otherPassenger, tripId);
+    bookTrip(passenger, fullTripId);
+    bookTrip(otherPassenger, fullTripId);
+
+    String trip = "$[?(@.id == " + tripId + ")]";
+    String fullTrip = "$[?(@.id == " + fullTripId + ")]";
+    mvc.perform(get("/api/trajets"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath(trip + ".departureCity").value("Rabat"))
+        .andExpect(jsonPath(trip + ".arrivalCity").value("Casablanca"))
+        .andExpect(jsonPath(trip + ".departureDate").isNotEmpty())
+        .andExpect(jsonPath(trip + ".driverName").value("Test Driver"))
+        .andExpect(jsonPath(trip + ".vehicleBrand").value("Test"))
+        .andExpect(jsonPath(trip + ".vehicleModel").value("Car"))
+        .andExpect(jsonPath(trip + ".price").value(50.0))
+        .andExpect(jsonPath(trip + ".remainingSeats").value(1))
+        .andExpect(jsonPath(trip + ".status").value("PUBLISHED"))
+        .andExpect(jsonPath(trip + ".stopPoints[0].city").value("Rabat"))
+        .andExpect(jsonPath(trip + ".stopPoints[0].priceFromDeparture").value(0.0))
+        .andExpect(jsonPath(trip + ".stopPoints[1].city").value("Casablanca"))
+        .andExpect(jsonPath(trip + ".stopPoints[1].priceFromDeparture").value(50.0))
+        .andExpect(jsonPath(trip + ".stopPoints[1].passingTime").isNotEmpty())
+        .andExpect(jsonPath(fullTrip + ".remainingSeats").value(0))
+        .andExpect(jsonPath(fullTrip + ".status").value("FULL"))
+        .andExpect(jsonPath("$[*].email").isEmpty())
+        .andExpect(jsonPath("$[*].licensePlate").isEmpty());
+  }
+
+  @Test
   void reservationWritesAndReadsAreScopedToTheAuthenticatedProfile() throws Exception {
     long tripId = publishTrip(driver, createVehicle(driver));
     long otherTripId = publishTrip(otherDriver, createVehicle(otherDriver));

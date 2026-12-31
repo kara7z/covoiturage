@@ -1,11 +1,14 @@
 package com.youcode.covoiturage.mapper;
 
+import java.math.BigDecimal;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.Named;
 
 import com.youcode.covoiturage.config.MapStructConfig;
+import com.youcode.covoiturage.dto.PublicTripResponseDTO;
 import com.youcode.covoiturage.dto.TripDetailResponseDTO;
 import com.youcode.covoiturage.dto.TripRequestDTO;
 import com.youcode.covoiturage.dto.TripResponseDTO;
@@ -39,6 +42,13 @@ public interface TripMapper {
   @Mapping(target = "vehicleModel", source = "trip.vehicle.model")
   @Mapping(target = "remainingSeats", source = "remainingSeats")
   TripDetailResponseDTO toDetailResponseDTO(Trip trip, Long remainingSeats);
+
+  @Mapping(target = "driverName", source = "trip.driver", qualifiedByName = "driverFullName")
+  @Mapping(target = "vehicleBrand", source = "trip.vehicle.brand")
+  @Mapping(target = "vehicleModel", source = "trip.vehicle.model")
+  @Mapping(target = "price", source = "price")
+  @Mapping(target = "remainingSeats", source = "remainingSeats")
+  PublicTripResponseDTO toPublicResponseDTO(Trip trip, BigDecimal price, long remainingSeats);
 
   @Named("driverFullName")
   default String driverFullName(Driver driver) {
