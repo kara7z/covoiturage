@@ -16,12 +16,36 @@ type TripListState =
   | { status: 'success'; trips: readonly Trip[] }
   | { status: 'error'; message: string };
 
+const emptyFilters = { departureCity: '', arrivalCity: '' };
+
+function normalizeCity(city: string): string {
+  return city.trim().toLowerCase();
+}
+
+function matchesRoute(trip: Trip, departureCity: string, arrivalCity: string): boolean {
+  let foundDeparture = false;
+
+  for (const stop of trip.stopPoints) {
+    const city = normalizeCity(stop.city);
+    if (foundDeparture && (!arrivalCity || city === arrivalCity)) {
+      return true;
+    }
+    if (!departureCity || city === departureCity) {
+      foundDeparture = true;
+    }
+  }
+
+  return false;
+}
+
 @Injectable({ providedIn: 'root' })
 export class TripService {
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   private readonly state = signal<TripListState>({ status: 'idle' });
+  private readonly selectedCities = signal(emptyFilters);
 
+  readonly filters = this.selectedCities.asReadonly();
   readonly loading = computed(() => this.state().status === 'loading');
   readonly error = computed(() => {
     const state = this.state();
@@ -31,6 +55,41 @@ export class TripService {
     const state = this.state();
     return state.status === 'success' ? state.trips : [];
   });
+  readonly cityOptions = computed(() => {
+    const cities = new Map<string, string>();
+    for (const trip of this.trips()) {
+      for (const stop of trip.stopPoints) {
+        const key = normalizeCity(stop.city);
+        if (!cities.has(key)) {
+          cities.set(key, stop.city);
+        }
+      }
+    }
+    return Array.from(cities.values()).sort((first, second) => first.localeCompare(second));
+  });
+  readonly filteredTrips = computed(() => {
+    const trips = this.trips();
+    const { departureCity, arrivalCity } = this.filters();
+    if (!departureCity && !arrivalCity) {
+      return trips;
+    }
+
+    const departure = normalizeCity(departureCity);
+    const arrival = normalizeCity(arrivalCity);
+    return trips.filter((trip) => matchesRoute(trip, departure, arrival));
+  });
+
+  setDepartureCity(departureCity: string): void {
+    this.selectedCities.update((filters) => ({ ...filters, departureCity }));
+  }
+
+  setArrivalCity(arrivalCity: string): void {
+    this.selectedCities.update((filters) => ({ ...filters, arrivalCity }));
+  }
+
+  resetFilters(): void {
+    this.selectedCities.set(emptyFilters);
+  }
 
   load(): void {
     if (this.loading()) {

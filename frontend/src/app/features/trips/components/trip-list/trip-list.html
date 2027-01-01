@@ -13,11 +13,24 @@
       <button type="button" (click)="tripService.load()">Try again</button>
     </div>
   } @else if (tripService.trips().length > 0) {
-    <ul class="trip-grid" role="list">
-      @for (trip of tripService.trips(); track trip.id) {
-        <li><app-trip-card [trip]="trip" /></li>
-      }
-    </ul>
+    <app-trip-filter
+      [cities]="tripService.cityOptions()"
+      [departureCity]="tripService.filters().departureCity"
+      [arrivalCity]="tripService.filters().arrivalCity"
+      (departureCityChange)="tripService.setDepartureCity($event)"
+      (arrivalCityChange)="tripService.setArrivalCity($event)"
+      (resetFilters)="tripService.resetFilters()"
+    />
+
+    @if (tripService.filteredTrips().length > 0) {
+      <ul class="trip-grid" role="list">
+        @for (trip of tripService.filteredTrips(); track trip.id) {
+          <li><app-trip-card [trip]="trip" /></li>
+        }
+      </ul>
+    } @else {
+      <p class="notice" role="status">No trips match your filters.</p>
+    }
   } @else {
     <p class="notice" role="status">No trips are listed yet.</p>
   }

@@ -1,10 +1,11 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { TripService } from '../../../../core/services/trip.service';
 import { TripCard } from '../trip-card/trip-card';
+import { TripFilter } from '../trip-filter/trip-filter';
 
 @Component({
   selector: 'app-trip-list',
-  imports: [TripCard],
+  imports: [TripCard, TripFilter],
   templateUrl: './trip-list.html',
   styleUrl: './trip-list.css',
 })

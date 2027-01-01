@@ -1,0 +1,68 @@
+:host {
+  display: block;
+  margin-block-end: 1.25rem;
+}
+
+fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid #cbd8cf;
+  border-radius: 0.875rem;
+  background: #fff;
+}
+
+legend {
+  padding-inline: 0.375rem;
+  font-weight: 700;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+label {
+  display: grid;
+  flex: 1 1 15rem;
+  min-inline-size: 0;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+select,
+button {
+  min-block-size: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #8a9f95;
+  border-radius: 0.375rem;
+  color: #152b26;
+  background: #fff;
+  font: inherit;
+}
+
+select {
+  inline-size: 100%;
+  font-weight: normal;
+}
+
+button:not(:disabled) {
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: #e0f4e8;
+}
+
+button:disabled {
+  opacity: 0.55;
+}
+
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid #143b31;
+  outline-offset: 2px;
+}

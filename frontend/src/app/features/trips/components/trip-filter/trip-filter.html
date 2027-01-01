@@ -1,0 +1,37 @@
+<fieldset>
+  <legend>Filter trips</legend>
+
+  <div class="fields">
+    <label>
+      Departure city
+      <select
+        #departure
+        [value]="departureCity()"
+        (change)="departureCityChange.emit(departure.value)"
+      >
+        <option value="">Any departure city</option>
+        @for (city of cities(); track city) {
+          <option [value]="city">{{ city }}</option>
+        }
+      </select>
+    </label>
+
+    <label>
+      Arrival city
+      <select #arrival [value]="arrivalCity()" (change)="arrivalCityChange.emit(arrival.value)">
+        <option value="">Any arrival city</option>
+        @for (city of cities(); track city) {
+          <option [value]="city">{{ city }}</option>
+        }
+      </select>
+    </label>
+
+    <button
+      type="button"
+      [disabled]="!departureCity() && !arrivalCity()"
+      (click)="resetFilters.emit()"
+    >
+      Clear filters
+    </button>
+  </div>
+</fieldset>
